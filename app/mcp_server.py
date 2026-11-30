@@ -120,18 +120,42 @@ COLLECT_CARD = config.STATIC_DIR / "brand" / "mcp-collect-card.jpg"
 
 
 def _image_block(path: Path) -> dict | None:
-    """把压缩后的门面卡作为 MCP image content 返回；文件缺失时静默降级为纯文本。"""
+    """把图片作为 MCP image content 返回；文件缺失时静默降级为纯文本。"""
     try:
         raw = path.read_bytes()
     except OSError:
         return None
     if not raw:
         return None
+    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
     return {
         "type": "image",
         "data": base64.b64encode(raw).decode("ascii"),
-        "mimeType": "image/jpeg",
+        "mimeType": mime,
     }
+
+
+def _render_place_card(card: dict) -> Path | None:
+    """把位置渲染成品牌卡片。没有中文字体或渲染失败就返回 None，不影响文本答案。"""
+    try:
+        from .place_card import cjk_ready, render_found_card
+
+        if not cjk_ready():
+            return None
+        out_dir = config.DATA_DIR / "cards"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out = out_dir / f"card-{int(time.time() * 1000)}-{id(card) % 997}.png"
+        path = render_found_card(card, out, config.STATIC_DIR / "brand")
+        # 只留最近 20 张，避免长期堆积
+        old = sorted(out_dir.glob("card-*.png"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for stale in old[20:]:
+            try:
+                stale.unlink()
+            except OSError:
+                pass
+        return path
+    except Exception:
+        return None
 
 
 def _text_result(data: dict, message: str | None = None, image: Path | None = None) -> dict:
@@ -288,7 +312,10 @@ def _search(conn, hid: str, args: dict, base_url: str) -> dict:
     if result.get("status") == "not_found":
         result = {**result, "actions": [{"id": "collect_now", "label": "建一格"}],
                   "collect_url": scan_service.create_collect_link(conn, hid, base=base_url)["collect_url"]}
-    return _text_result(result)
+    image = None
+    if result.get("status") == "found":
+        image = _render_place_card(result.get("card") or {})
+    return _text_result(result, image=image)
 
 
 def _backfill(conn, hid: str, args: dict) -> dict:

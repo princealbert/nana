@@ -124,7 +124,12 @@ def test_r17_r20_public_site_has_no_app_or_placeholder_links():
     assert 'id="apply"' in text
 
 
-def test_r18_unreachable_tunnel_blocks_collect_link(client, tmp_path, monkeypatch):
+def test_r18_unreachable_tunnel_falls_back_to_request_host(client, tmp_path, monkeypatch):
+    """隧道挂了不该把本地调用一起堵死。
+
+    降级成请求 Host 后，采集链接只在本机有效（手机打不开），属于可接受的退化；
+    相比整个接口 503，用户至少还查得到东西、导得出档案。
+    """
     from app import api, config
     tunnel = tmp_path / "tunnel_url.txt"
     tunnel.write_text("https://dead-tunnel.example.com", encoding="utf-8")
@@ -132,8 +137,8 @@ def test_r18_unreachable_tunnel_blocks_collect_link(client, tmp_path, monkeypatc
     monkeypatch.setattr(config, "BASE_URL_FILE", tunnel)
     monkeypatch.setattr(api, "_tunnel_ready", lambda _url: False)
     resp = client.post("/api/collect-links", json={})
-    assert resp.status_code == 503, resp.text
-    assert "隧道" in resp.json()["detail"]
+    assert resp.status_code == 200, resp.text
+    assert "dead-tunnel" not in resp.json()["collect_url"]
 
 
 def test_r18_configured_base_used_even_if_probe_fails(client, monkeypatch):

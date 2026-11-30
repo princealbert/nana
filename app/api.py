@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from html import escape
 import shutil
@@ -20,6 +21,8 @@ from fastapi.staticfiles import StaticFiles
 from . import api_auth, archive, config, db, exporter, mcp_auth, mcp_server, metrics, model_pool, observability, recognition, scan_service, retrieval, usage
 from . import invites
 from .util import iso, new_id, now
+
+logger = logging.getLogger(__name__)
 
 
 def _probe_url(base: str) -> bool:
@@ -994,7 +997,9 @@ def _base(request: Request) -> str:
     if tunnel.startswith("http"):
         if _tunnel_ready(tunnel.rstrip("/")):
             return tunnel.rstrip("/")
-        raise HTTPException(503, "公网隧道当前不可达，先启动或重连隧道")
+        # 隧道挂了不该连本地查询一起堵死：降级用请求 Host。
+        # 此时生成的采集链接只在本机有效，手机打不开，属可接受降级。
+        logger.warning("隧道 %s 不可达，本次降级为请求 Host", tunnel)
     host = request.headers.get("host") or request.url.netloc
     scheme = request.headers.get("x-forwarded-proto") or request.headers.get("cf-visitor", "")
     if scheme.startswith("{"):

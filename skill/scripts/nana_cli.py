@@ -139,8 +139,34 @@ def cmd_build(args) -> dict:
     return call("POST", "/api/collect-links", {"household_id": HOUSEHOLD})
 
 
+def _render_card(card: dict) -> str | None:
+    """把查询结果画成位置卡。没有中文字体就安静返回 None，由文本兜底。"""
+    try:
+        import time
+
+        import bootstrap
+
+        root = bootstrap.find_engine_root()
+        if not root:
+            return None
+        sys.path.insert(0, str(root))
+        from app.place_card import cjk_ready, render_found_card
+
+        if not cjk_ready():
+            return None
+        out = Path.home() / ".nana" / "cards" / f"card-{int(time.time() * 1000)}.png"
+        return str(render_found_card(card, out, root / "app" / "static" / "brand"))
+    except Exception:
+        return None
+
+
 def cmd_query(args) -> dict:
-    return call("POST", "/api/query", {"household_id": HOUSEHOLD, "text": args.text})
+    result = call("POST", "/api/query", {"household_id": HOUSEHOLD, "text": args.text})
+    if getattr(args, "card", False) and result.get("status") == "found":
+        path = _render_card(result.get("card") or {})
+        if path:
+            result["card_image"] = path
+    return result
 
 
 def cmd_fill(args) -> dict:
@@ -278,6 +304,7 @@ def main() -> int:
     p = sub.add_parser("query", help="查询：给最后已知位置")
     p.add_argument("text")
     p.add_argument("--format", choices=["json", "text"], default="json")
+    p.add_argument("--card", action="store_true", help="额外生成一张位置卡 PNG，路径放在 card_image")
     p.set_defaults(func=cmd_query)
 
     p = sub.add_parser("fill", help="回填：确认看到或改判位置")
