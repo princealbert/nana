@@ -99,6 +99,58 @@ http://<电脑名>.local:8787/mcp
 
 出门在外用不了——这是当前版本的真实限制。找东西本来就发生在家里。
 
+## 引擎可以放在哪
+
+同一份引擎，三个地方都能跑，区别只是谁负责开机、数据落在谁手上：
+
+| 放哪 | 手机怎么连 | 数据在谁手上 | 适合谁 |
+| --- | --- | --- | --- |
+| 自己的电脑 | 同一 WiFi，`http://电脑名.local:8787` | 你自己 | 大多数人 |
+| Agent 平台的云电脑 | 平台给的访问地址 | 平台，**先确认是否持久** | 已经在用云端 Agent 的人 |
+| 自己的服务器 | 自己配的域名或 IP | 你自己 | 有运维能力的人 |
+
+> ⚠️ 装进 Agent 云电脑之前先确认一件事：**那台机器的磁盘是不是任务结束就销毁**。
+> 多数平台的云电脑是任务级沙箱，档案放进去，实例一回收就没了。要长期用，得挂持久卷或定期导出。
+
+### 云电脑 / 服务器（Docker）
+
+```bash
+git clone <this-repo> nana && cd nana
+cp .env.example .env          # 可选：填 ARK_API_KEY
+docker compose up -d
+```
+
+数据落在 `nana-data` 卷里，换机器把卷导出带走即可。对外地址不是本机时，用环境变量告诉它：
+
+```bash
+NANA_PUBLIC_BASE_URL=https://your-domain.example docker compose up -d
+```
+
+### 让手机连上来
+
+在跑引擎的那台机器上执行：
+
+```bash
+python3 skill/scripts/nana_cli.py pair
+```
+
+它会吐出整段 `mcp_config`（含地址和令牌），直接粘进手机端 Agent 的 MCP 配置就行。
+也可以显式指定对外地址：
+
+```bash
+python3 skill/scripts/nana_cli.py pair --public-url https://your-domain.example
+```
+
+### 本地 CLI 连远端引擎
+
+不用在每台机器上都装一份引擎，指过去就行：
+
+```bash
+export NANA_BASE_URL=https://your-domain.example
+export NANA_TOKEN=nana_mcp_xxx
+python3 skill/scripts/nana_cli.py query "护照在哪"
+```
+
 ## 数据在哪
 
 | 内容 | 位置 |

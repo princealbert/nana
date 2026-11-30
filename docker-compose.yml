@@ -1,0 +1,23 @@
+services:
+  nana:
+    build: .
+    image: nana:latest
+    container_name: nana
+    ports:
+      - "8787:8787"
+    volumes:
+      - nana-data:/data
+    environment:
+      NANA_HOST: "0.0.0.0"
+      NANA_DATA_DIR: /data
+      # 云电脑 / 反向代理给你的对外地址，填了之后 nana pair 会直接用它
+      NANA_PUBLIC_BASE_URL: ${NANA_PUBLIC_BASE_URL:-}
+      # 视觉识别：不填就走宿主模式，由 Agent 自己看图，不产生模型费用
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      NANA_VISION_MODEL: ${NANA_VISION_MODEL:-}
+      NANA_VISION_PROVIDER: ${NANA_VISION_PROVIDER:-ark}
+      RAW_MEDIA_TTL_DAYS: ${RAW_MEDIA_TTL_DAYS:-7}
+    restart: unless-stopped
+
+volumes:
+  nana-data:

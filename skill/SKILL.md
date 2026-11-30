@@ -33,7 +33,27 @@ metadata:
 | `NANA_PYTHON` | 指定 Python 解释器 |
 | `NANA_PORT` | 首选端口，默认 8787 |
 | `NANA_BASE_URL` | 连一个已在运行的引擎，跳过自启动 |
+| `NANA_TOKEN` | 配 `NANA_BASE_URL` 时一起用，远端引擎要鉴权 |
+| `NANA_HOST` | 监听地址，默认 `127.0.0.1`；要让手机连就设 `0.0.0.0` |
+| `NANA_PUBLIC_BASE_URL` | 对外地址，用在云电脑或反向代理后面 |
 | `NANA_HOUSEHOLD` | 默认户，默认 `hh_default` |
+
+## 引擎不一定在本机
+
+在云电脑或服务器上部署时，引擎不跟着这个 Skill 走。判断顺序：
+
+1. 用户本机已经能查到东西 → 走默认的自启动，什么都不用设。
+2. 用户说「我的档案在另一台机器 / 云电脑上」→ 让他给一个地址，然后：
+
+```bash
+export NANA_BASE_URL=https://那台机器的地址
+export NANA_TOKEN=nana_mcp_xxx
+python3 scripts/nana_cli.py query "护照在哪"
+```
+
+3. 用户问「手机怎么连上」→ 在那台机器上跑 `python3 scripts/nana_cli.py pair`，把输出的 `mcp_config` 整段给他，让他粘进手机端 Agent。**不要**让用户手拼地址和令牌。
+
+注意：`NANA_BASE_URL` 指向远端时，本地不会再拉起引擎；报「连不上」就是网络或令牌问题，不要当成引擎没启动。
 
 路径说明：本 Skill 目录下的 `scripts/nana_cli.py` 是四个工具的统一入口，下文命令都相对本 Skill 目录。
 

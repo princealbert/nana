@@ -175,6 +175,80 @@ def cmd_health(_args) -> dict:
     return call("GET", "/health")
 
 
+def guess_lan_url(port: int) -> str | None:
+    """探测本机在局域网里的地址；探测不到返回 None。"""
+    import socket
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.connect(("8.8.8.8", 80))
+        ip = sock.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        sock.close()
+    if not ip or ip.startswith("127.") or ip.startswith("169.254."):
+        return None
+    return f"http://{ip}:{port}"
+
+
+def cmd_pair(args) -> dict:
+    """生成一段可直接粘贴的 MCP 配置，省得用户手拼地址和令牌。"""
+    from urllib.parse import urlparse
+
+    base = base_url()
+    port = urlparse(base).port or int(os.environ.get("NANA_PORT", "8787"))
+    host = os.environ.get("NANA_HOST", "")
+    try:
+        import bootstrap
+
+        state = bootstrap.load_state()
+        host = state.get("host") or host
+        port = int(state.get("port") or port)
+    except Exception:
+        pass
+
+    token = args.token or _TOKEN or os.environ.get("NANA_TOKEN", "")
+
+    public = (args.public_url or os.environ.get("NANA_PUBLIC_URL") or "").rstrip("/")
+    note = ""
+    if public:
+        url = public
+        note = "用的是你给的对外地址。"
+    elif host in ("0.0.0.0", "::"):
+        lan = guess_lan_url(port)
+        if lan:
+            url = lan
+            note = "引擎已对外开放，这是局域网地址，手机连同一个 WiFi 才能用。"
+        else:
+            url = f"http://127.0.0.1:{port}"
+            note = "探测不到局域网地址，先确认这台机器连着网络。"
+    else:
+        url = f"http://127.0.0.1:{port}"
+        note = "引擎只监听本机，手机连不上。要用手机访问，先设 NANA_HOST=0.0.0.0 重启引擎。"
+
+    result = {
+        "ok": bool(token) and not note.startswith("引擎只监听本机"),
+        "mcp_endpoint": f"{url}/mcp",
+        "note": note,
+        "how_to": "把 mcp_config 整段粘进手机端 Agent 的 MCP 配置，或照着改 mobile/mcp.json。",
+        "warning": "令牌等价于你家档案的钥匙，不要贴到公开的地方。",
+        "mcp_config": {
+            "mcpServers": {
+                "nana": {
+                    "type": "http",
+                    "url": f"{url}/mcp",
+                    "headers": {"x-nana-token": token},
+                }
+            }
+        },
+    }
+    if not token:
+        result["ok"] = False
+        result["note"] = (note + " " if note else "") + "没读到令牌，可用 --token 显式传入。"
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="nana")
     parser.add_argument("--base-url", default=None, help="覆盖 NANA_BASE_URL")
@@ -227,10 +301,25 @@ def main() -> int:
     p = sub.add_parser("health", help="检查服务")
     p.set_defaults(func=cmd_health)
 
+    p = sub.add_parser("pair", help="配对：生成可直接粘贴的手机端 MCP 配置")
+    p.add_argument("--public-url", default=None, help="对外地址，如 http://192.168.3.32:8787，或云电脑给的域名")
+    p.add_argument("--token", default=None, help="一般不用传，默认读本机 data/mcp_token.txt")
+    p.set_defaults(func=cmd_pair)
+
     args = parser.parse_args()
     if args.base_url:
-        global _BASE
+        global _BASE, _TOKEN
         _BASE = args.base_url.rstrip("/")
+        _TOKEN = os.environ.get("NANA_TOKEN", "") or _TOKEN
+        if not _TOKEN:  # 指向本机时，令牌就在本地，直接读，省得用户手抄
+            try:
+                import bootstrap
+
+                root = bootstrap.find_engine_root()
+                if root:
+                    _TOKEN = bootstrap.read_token(root)
+            except Exception:
+                pass
     result = args.func(args)
     if getattr(args, "format", "json") == "text" and result.get("status") not in ("error", None, False):
         print(fmt_text_card(result))
