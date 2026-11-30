@@ -1,6 +1,18 @@
-# 纳纳 Nana
+<p align="center">
+  <img src="app/static/brand/logo.png" width="128" alt="纳纳 Nana">
+</p>
 
-给家里的柜子编号，录 90 秒，以后问一句就能找到东西。
+<h1 align="center">纳纳 Nana</h1>
+
+<p align="center"><b>给家里的柜子编号，录 90 秒，以后问一句就能找到东西。</b></p>
+
+<p align="center">
+  <img alt="local-first" src="https://img.shields.io/badge/data-local--first-2ea44f">
+  <img alt="agent skill" src="https://img.shields.io/badge/form-agent%20skill-6f42c1">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-blue">
+</p>
+
+---
 
 纳纳是一个**装进 Agent 里的家庭物品记忆技能**。数据全部留在你的电脑上，不需要注册账号，
 也不需要把家里照片传到任何服务器。
@@ -23,6 +35,10 @@
 - 不承诺精确到厘米
 - 不说话、不要求你命名每个格子
 - 不卖数据、不做广告
+
+<p align="center">
+  <img src="app/static/brand/collect-cover.jpg" width="280" alt="采集界面：站在柜子前，扫码即录">
+</p>
 
 ## 两种装法
 
@@ -127,6 +143,12 @@ python3 -m pytest -q          # 跑测试
 bash scripts/build_skill.py   # 生成可分发的 skill 包
 bash scripts/run.sh           # 前台启动引擎（调试用）
 ```
+
+## 反馈
+
+- 报 bug、提需求、说哪里用着别扭，直接开 [Issue](https://github.com/princealbert/nana/issues/new/choose)，不用客气。
+- 不想开号也行：直接跟你的 Agent 说「这条帮我记一下」，它会写进本地 `~/.nana/feedback.log`，不会上传、不会自动提交。
+- 攒下来的反馈什么时候整理、以什么形式公开，由你决定。
 
 ## License
 

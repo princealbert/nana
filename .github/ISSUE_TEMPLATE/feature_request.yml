@@ -1,0 +1,28 @@
+name: 提个需求
+description: 用的时候觉得缺什么、哪里别扭
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        纳纳是刻意做窄的，所以先讲**你遇到的具体场景**，比列功能清单有用得多。
+  - type: textarea
+    id: scene
+    attributes:
+      label: 什么场景下不够用
+      placeholder: 家里两个人同时收东西，档案会互相覆盖……
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你希望它怎么做（可选）
+    validations:
+      required: false
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 现在怎么绕过去的（可选）
+      description: 这条特别有价值——它说明这个需求到底有多疼
+    validations:
+      required: false

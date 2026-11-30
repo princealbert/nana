@@ -1,0 +1,42 @@
+name: 报个 Bug
+description: 哪里报错、哪里跟预期不一样
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢。信息越具体越好修。不确定的留空就行，不用纠结格式。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你做了什么、看到了什么、本来期待看到什么
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤（可选）
+      placeholder: |
+        1. 说「帮我建档」
+        2. 扫完一格
+        3. 再问「剪刀在哪」
+        4. 看到的却是……
+    validations:
+      required: false
+  - type: input
+    id: env
+    attributes:
+      label: 环境（可选）
+      description: 操作系统、宿主 Agent 名称与版本、是否开了宿主视觉模式
+      placeholder: macOS 15.2 / Claude Desktop / NANA_VISION_PROVIDER=host
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志（可选）
+      description: "`~/.nana/engine.log` 最后几十行。贴之前请删掉个人路径和物品名称。"
+      render: shell
+    validations:
+      required: false
