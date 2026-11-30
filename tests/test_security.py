@@ -112,8 +112,11 @@ def test_r18_private_link_token_sets_cookie(anon):
 
 
 def test_r17_r20_public_site_has_no_app_or_placeholder_links():
+    import pytest
     from pathlib import Path
     html = Path(__file__).resolve().parents[1] / "website" / "index.html"
+    if not html.is_file():
+        pytest.skip("落地页源码不在开源仓库里，跳过这一条")
     text = html.read_text(encoding="utf-8")
     for banned in ("trycloudflare", "https://github.com", "docs/CODE_WIKI.md",
                    "assets/screen-", "真机识别", "/archive", "/collect/"):
@@ -133,9 +136,15 @@ def test_r18_unreachable_tunnel_blocks_collect_link(client, tmp_path, monkeypatc
     assert "隧道" in resp.json()["detail"]
 
 
-def test_r18_unreachable_configured_base_blocks_scan(client, monkeypatch):
+def test_r18_configured_base_used_even_if_probe_fails(client, monkeypatch):
+    """显式配了公网地址就照用。
+
+    本机探测不到自己的公网域名是常态（容器/云电脑里的 DNS 回环、TLS 未就绪、
+    反向代理还在起），不该因此让建档整个 503。
+    """
     from app import api, config
     monkeypatch.setattr(config, "PUBLIC_BASE_URL", "https://dead-domain.example.com")
     monkeypatch.setattr(api.app.state, "public_base_ready", False)
-    resp = client.post("/api/scans", json={"container_name": "封口-不可达"})
-    assert resp.status_code == 503, resp.text
+    resp = client.post("/api/scans", json={"container_name": "云电脑-域名不可达"})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["collect_url"].startswith("https://dead-domain.example.com/collect/")

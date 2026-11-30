@@ -28,6 +28,19 @@ _BASE: str | None = None
 _TOKEN: str = ""
 
 
+def local_token() -> str:
+    """从本机引擎根目录读令牌；没有就签一个。拿不到返回空串。"""
+    try:
+        import bootstrap
+
+        root = bootstrap.find_engine_root()
+        if root:
+            return bootstrap.read_token(root)
+    except Exception:
+        pass
+    return ""
+
+
 def base_url() -> str:
     """惰性解析：显式指定 > 自动探测/拉起本地引擎。"""
     global _BASE, _TOKEN
@@ -36,7 +49,7 @@ def base_url() -> str:
     explicit = os.environ.get("NANA_BASE_URL")
     if explicit:
         _BASE = explicit.rstrip("/")
-        _TOKEN = os.environ.get("NANA_TOKEN", "")
+        _TOKEN = os.environ.get("NANA_TOKEN", "") or local_token()
         return _BASE
     try:
         import bootstrap

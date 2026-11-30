@@ -64,7 +64,11 @@ async def lifespan(app: FastAPI):
         pass
     app.state.public_base_ready = _probe_public_base()
     if config.PUBLIC_BASE_URL and not app.state.public_base_ready:
-        print(f"[nana] 公网地址不可达：{config.PUBLIC_BASE_URL}；本次启动不生成公网链接", flush=True)
+        print(
+            f"[nana] 提示：从本机探测 {config.PUBLIC_BASE_URL} 不可达，仍按配置生成链接；"
+            "如果手机打不开，再查域名解析或反向代理。",
+            flush=True,
+        )
     yield
 
 
@@ -975,10 +979,13 @@ def events_summary(day: str | None = None, auth: str = Depends(require_household
 
 
 def _base(request: Request) -> str:
-    """优先用显式配置，否则跟随请求 Host（隧道/公网域名下自动正确）。"""
+    """优先用显式配置，否则跟随请求 Host（隧道/公网域名下自动正确）。
+
+    显式配置了就照用，不因为本机探测不到就拒绝 —— 容器或云电脑里访问
+    自己的公网域名失败是常态（DNS 回环、TLS 未就绪、反向代理还在起），
+    但外部用户可能完全打得开。
+    """
     if config.PUBLIC_BASE_URL:
-        if getattr(app.state, "public_base_ready", True) is False:
-            raise HTTPException(503, "配置的公网地址当前不可达，先检查隧道或域名")
         return config.PUBLIC_BASE_URL
     try:
         tunnel = config.BASE_URL_FILE.read_text().strip()
