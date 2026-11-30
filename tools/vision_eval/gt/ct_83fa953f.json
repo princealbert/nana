@@ -1,0 +1,28 @@
+{
+  "container_id": "ct_83fa953f",
+  "name": "衣柜",
+  "type": "柜",
+  "hint": "卧室大衣柜",
+  "frame_dir": "../../../data/media/scans/sc_f01ebe06/frames",
+  "gt_note": "标准答案取自 ct_83fa953f 已确认的 18 件（用户在采集页逐件点过「对」）。若人工复核发现漏了真实存在的物品，直接往 items 里加，并把 source 改成 manual。",
+  "items": [
+    {"name": "75%酒精卫生湿巾", "category": "杂物", "layer": 1, "source": "confirmed"},
+    {"name": "LOUIS VUITTON橙色鞋盒", "category": "杂物", "layer": 3, "source": "confirmed"},
+    {"name": "ST&SAT灰色鞋盒", "category": "杂物", "layer": 3, "source": "confirmed"},
+    {"name": "UBZ棕色鞋盒", "category": "杂物", "layer": 3, "source": "confirmed"},
+    {"name": "军绿色外套", "category": "衣物", "layer": 2, "source": "confirmed"},
+    {"name": "卡其色连帽外套", "category": "衣物", "layer": 2, "source": "confirmed"},
+    {"name": "棕色皮质斜挎包", "category": "杂物", "layer": 1, "source": "confirmed"},
+    {"name": "橄榄绿编织手提包", "category": "杂物", "layer": 1, "source": "confirmed"},
+    {"name": "浅棕色纸质手提袋", "category": "杂物", "layer": 3, "source": "confirmed"},
+    {"name": "浅灰色连帽外套", "category": "衣物", "layer": 2, "source": "confirmed"},
+    {"name": "浅米色流苏围巾", "category": "衣物", "layer": 2, "source": "confirmed"},
+    {"name": "浅粉色纸质手提袋", "category": "杂物", "layer": 3, "source": "confirmed"},
+    {"name": "白色长袖衬衫", "category": "衣物", "layer": 2, "source": "confirmed"},
+    {"name": "粉色拖鞋", "category": "杂物", "layer": 1, "source": "confirmed"},
+    {"name": "红白格纹针织围巾", "category": "衣物", "layer": 1, "source": "confirmed"},
+    {"name": "藏蓝色棒球帽", "category": "衣物", "layer": 1, "source": "confirmed"},
+    {"name": "透明抽屉式收纳箱", "category": "杂物", "layer": 1, "source": "confirmed"},
+    {"name": "黑色羽绒服", "category": "衣物", "layer": 2, "source": "confirmed"}
+  ]
+}

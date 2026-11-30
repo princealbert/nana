@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ede1">
+<title>纳纳 · 家里东西在哪</title>
+<link rel="stylesheet" href="/static/nana.css">
+<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="纳纳">
+
+<style>
+  /* 给他们用的一版：字大一点、话短一点 */
+  :root{--muted:#5C5548}
+  .wrap{font-size:17px;padding-top:calc(18px + var(--safe-top))}
+  .brand small{font-size:14px}
+  .nav .more{width:auto;min-width:64px;height:48px;font-size:15px;padding:0 6px;white-space:nowrap;flex:none;letter-spacing:0;line-height:48px;display:flex;align-items:center;justify-content:center}
+  .hero{font-size:32px;line-height:1.25}
+  .lead{font-size:16px;line-height:1.65;margin:0 0 20px}
+  .bigbtn{min-height:64px;font-size:19px}
+  .bigbtn .kbd{font-size:15px}
+  .oneline{font-size:15px}
+  .section h2{font-size:21px}
+  .section a{font-size:15px;min-height:44px;align-items:center}
+  .row-item{min-height:66px;padding:12px 0}
+  .row-item .no{display:none}
+  .row-item .grid-name{font-size:19px}
+  .row-item .meta{font-size:15px;line-height:1.5;margin-top:3px}
+  .note{font-size:14px;line-height:1.7}
+
+  .thumb { width: 56px; height: 56px; flex: none; border-radius: 2px; overflow: hidden;
+    border: 1px solid var(--line); background: #EFE7D8; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .guide-row { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .guide-row .gn { flex: none; width: 18px; padding-top: 3px; font: 500 13px/1.6 "SF Mono",Menlo,monospace;
+    color: var(--muted); font-variant-numeric: tabular-nums; }
+  .guide-row .gt { display: flex; flex-direction: column; gap: 3px; }
+  .guide-row .gt b { font-weight: 500; font-size: 17px; }
+  .guide-row .gt span { font-size: 15px; color: var(--muted); line-height: 1.6; }
+  .thumb .ph { display: grid; place-items: center; height: 100%;
+    font: 500 15px/1 "Songti SC","Noto Serif SC",serif; color: #8D8577; }
+  .thumb .ph .i { width: 26px; height: 26px; stroke-width: 1.4; }
+  .plugin-row { display: flex; align-items: center; gap: 10px; min-height: 58px; margin-top: 12px;
+    padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    color: var(--ink); text-decoration: none; }
+  .plugin-row .i { width: 22px; height: 22px; color: var(--clay); flex: none; }
+  .plugin-row .main { flex: 1; min-width: 0; }
+  .plugin-row b { display: block; font-weight: 500; font-size: 15.5px; }
+  .plugin-row em { display: block; margin-top: 2px; font-style: normal; font-size: 13px; color: var(--muted); }
+  .plugin-row .i-arrow { width: 18px; height: 18px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <div class="brand withlogo"><img class="logo" src="/static/brand/logo-96.png" alt="纳纳" width="30" height="30"><span class="btxt">纳纳<small>家庭物品记忆</small></span></div>
+    <div class="grow"></div>
+    <button class="more" type="button" onclick="openMore()" aria-label="更多">更多</button>
+  </header>
+
+  <div id="errorBar" class="bar bad hidden" role="alert">
+    <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+    <div class="grow"><div class="err-title" id="errorTitle">没连上</div><div id="errorText"></div></div>
+    <button onclick="load()">重试</button>
+  </div>
+
+  <div class="strip hidden" id="stateStrip">
+    <svg class="i"><use href="/static/icons.svg#i-clock"></use></svg>
+    <span class="grow" id="stateText"></span>
+    <button type="button" onclick="startScan()">继续</button>
+  </div>
+
+  <h1 class="hero">今天想记<br>哪一格柜？</h1>
+  <p class="lead">打开一个柜门或抽屉，扫 90 秒。别的不用管。</p>
+
+  <button class="primary bigbtn" type="button" onclick="startScan()">
+    <span>扫一格</span>
+    <span class="kbd">90 秒</span>
+  </button>
+
+  <p class="oneline" id="statsLine">正在读档案…</p>
+
+  <a class="plugin-row hidden" id="pluginRow" href="/connect">
+    <svg class="i"><use href="/static/icons.svg#i-chat"></use></svg>
+    <span class="main"><b id="pluginTitle">把纳纳装进豆包</b><em id="pluginSub">装一次，之后在对话里直接问「剪刀在哪」</em></span>
+    <svg class="i i-arrow"><use href="/static/icons.svg#i-arrow"></use></svg>
+  </a>
+
+  <div class="section" id="recentSec">
+    <h2>最近</h2>
+    <a href="/archive">全部 <svg class="i i16"><use href="/static/icons.svg#i-arrow"></use></svg></a>
+  </div>
+  <div id="recent" class="rows" aria-live="polite">
+    <div class="empty"><svg class="i"><use href="/static/icons.svg#i-grid"></use></svg><div>正在打开档案…</div></div>
+  </div>
+
+  <div id="guideBox" class="hidden" style="margin-top:6px">
+    <div class="guide-row"><span class="gn">1</span><div class="gt"><b>打开一个柜门</b>
+      <span>不用清空，也不用摆整齐，柜子原样扫就行。</span></div></div>
+    <div class="guide-row"><span class="gn">2</span><div class="gt"><b>手机竖着，绕柜子里面慢慢转一圈</b>
+      <span>大概 90 秒。手别挡镜头，柜门别关。</span></div></div>
+    <div class="guide-row"><span class="gn">3</span><div class="gt"><b>扫完不用管</b>
+      <span>先扫一格就够。下次直接问「剪刀在哪儿」，我按大概位置和时间答你。</span></div></div>
+  </div>
+
+  <div class="note" style="margin-top:30px">只拍柜子里面，不拍人脸。视频 7 天后删掉，只留每件东西一张图。</div>
+</div>
+
+<div class="sheet-mask" id="mask" onclick="maskClose(event)"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let archiveData = null;
+
+function sessionId() {
+  let v = sessionStorage.getItem('nana_session');
+  if (!v) { v = 's_' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('nana_session', v); }
+  return v;
+}
+function track(name, payload = {}) {
+  const body = {name, session_id: sessionId(), payload};
+  try { fetch('/api/events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), keepalive: true}); } catch (e) {}
+}
+function error(kind, title, text, action) {
+  $('errorTitle').textContent = title;
+  $('errorText').textContent = text;
+  $('errorBar').classList.remove('hidden');
+}
+
+async function api(path, opts = {}) {
+  let res;
+  try { res = await fetch(path, opts); }
+  catch (e) { throw new Error('网络断了。已经存下的档案还在，恢复后再试。'); }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!res.ok) {
+    const msg = (data && (data.detail || data.message)) || `请求失败 ${res.status}`;
+    throw new Error(String(msg).replace(/<[^>]+>/g, ' ').slice(0, 120));
+  }
+  return data || {};
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 只说人话：今天 / 昨天 / 三天前 / 11-18
+function ago(iso) {
+  if (!iso) return '';
+  const t = new Date(iso);
+  if (isNaN(t)) return '';
+  const now = new Date();
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d1 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const days = Math.round((d0 - d1) / 86400000);
+  if (days <= 0) return '今天';
+  if (days === 1) return '昨天';
+  if (days < 7) return `${days} 天前`;
+  return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+
+async function startScan() {
+  track('grid_select', {screen: 'home', action: 'scan_entry'});
+  try {
+    const link = await api('/api/collect-links', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({})
+    });
+    location.href = `/collect/${link.token}`;
+  } catch (e) {
+    error('offline', '没能打开采集页', e.message + ' 你可以先看档案，网络恢复再扫。', 'retry');
+    track('error_shown', {screen: 'home', error_code: 'offline'});
+  }
+}
+
+function openMore() {
+  const name = archiveData?.household?.name || '我的家';
+  $('sheet').innerHTML = `
+    <h2>${esc(name)}</h2>
+    <p class="sub">这一份档案跟着这个家走，换设备也能带走。</p>
+    <button class="opt" type="button" onclick="closeSheet();location.href='/archive'"><span>看全部档案</span><span>›</span></button>
+    <button class="opt" type="button" onclick="closeSheet();location.href='/usage'"><span>用量与费用</span><span>›</span></button>
+    <button class="opt" type="button" onclick="closeSheet();location.href='/connect'"><span>装进豆包（生成接入码）</span><span>›</span></button>
+    <button class="opt" type="button" onclick="closeSheet();about()"><span>它记什么、不记什么</span><span>›</span></button>
+    <div class="actions" style="margin-top:18px"><button class="grow" onclick="closeSheet()">关闭</button></div>`;
+  $('mask').classList.add('on');
+}
+function closeSheet() { $('mask').classList.remove('on'); }
+function maskClose(ev) { if (ev.target === $('mask')) closeSheet(); }
+function about() {
+  $('sheet').innerHTML = `<h2>它记什么</h2>
+    <p class="sub">记「东西放在哪一格、第几层」，带时间和来源。不记人，不做定位。</p>
+    <p class="note" style="margin-top:14px">只拍柜内；原始视频 7 天后自动删除；每件物品长期只留一张缩略图和一条记录。导出永久免费。</p>
+    <div class="actions"><button class="grow" onclick="openMore()">返回</button></div>`;
+  $('mask').classList.add('on');
+}
+
+const GRID_ICON_RULES = [
+  ['冰箱', 'i-fridge'], ['书柜', 'i-shelf'], ['衣柜', 'i-wardrobe'], ['书桌', 'i-desk'],
+  ['电视柜', 'i-tvcab'], ['床头柜', 'i-drawer'], ['收纳箱', 'i-storagebox'], ['储物箱', 'i-storagebox'],
+  ['抽屉', 'i-drawer'], ['挂钩', 'i-hook'], ['台面', 'i-counter'], ['缝隙', 'i-gap'], ['床', 'i-bed'],
+];
+const TYPE_ICON = { '柜': 'i-cabinet', '架': 'i-shelf', '箱': 'i-storagebox', '抽屉': 'i-drawer',
+  '挂钩': 'i-hook', '台面': 'i-counter', '缝隙': 'i-gap' };
+function gridIcon(name, type) {
+  const n = name || '';
+  for (const [k, v] of GRID_ICON_RULES) if (n.includes(k)) return v;
+  return TYPE_ICON[type] || 'i-cabinet';
+}
+function gridIconSvg(name, type) {
+  return `<svg class="i"><use href="/static/icons.svg#${gridIcon(name, type)}"></use></svg>`;
+}
+
+function renderRecent(d) {
+  const items = d.items || [];
+  const counts = {};
+  for (const it of items) {
+    const cid = it.location && it.location.container_id;
+    if (cid) counts[cid] = (counts[cid] || 0) + 1;
+  }
+  const recent = (d.containers || []).filter(c => c.last_scan_at && !c.archived_at)
+    .sort((a, b) => (b.last_scan_at || '').localeCompare(a.last_scan_at || '')).slice(0, 5);
+  if (!recent.length) {
+    $('recentSec').classList.add('hidden');
+    $('recent').innerHTML = '';
+    $('stateStrip').classList.add('hidden');
+    $('guideBox').classList.remove('hidden');
+    return;
+  }
+  $('guideBox').classList.add('hidden');
+  $('recentSec').classList.remove('hidden');
+  $('stateStrip').classList.add('hidden');
+  $('recent').innerHTML = recent.map((c, i) => `
+    <button class="row-item" onclick="track('grid_select', {screen: 'home', grid_id: '${esc(c.id)}'}); location.href='/container/${encodeURIComponent(c.id)}'">
+      <span class="thumb">${c.cover_url ? `<img src="${esc(c.cover_url)}" alt="" loading="lazy">` : `<span class="ph">${gridIconSvg(c.name, c.type || c.container_type)}</span>`}</span>
+      <span class="main">
+        <span class="grid-name">${esc(c.name)}</span>
+        <span class="meta"><span>${esc(c.room_name || '')}，${counts[c.id] || 0} 件东西，${esc(ago(c.last_scan_at))}扫过</span></span>
+      </span>
+    </button>`).join('');
+}
+
+async function load() {
+  $('errorBar').classList.add('hidden');
+  try {
+    const d = await api('/api/archive');
+    archiveData = d;
+    const n = d.counts?.items ?? (d.items || []).filter(i => i.state !== '已移除').length;
+    const grids = (d.containers || []).filter(c => !c.archived_at).length;
+    const rooms = (d.rooms || []).length;
+    $('statsLine').innerHTML = `<b>${n}</b> 件东西，<b>${grids}</b> 处柜子，<b>${rooms}</b> 个房间`;
+    if (n > 0) {
+      const ready = localStorage.getItem('nana_connect_ready') === '1';
+      $('pluginTitle').textContent = ready ? '在豆包里问纳纳' : '把纳纳装进豆包';
+      $('pluginSub').textContent = ready
+        ? '新开一个对话，问「剪刀在哪」，它自己查'
+        : '装一次，之后在对话里直接问「剪刀在哪」';
+      $('pluginRow').classList.remove('hidden');
+    }
+    renderRecent(d);
+  } catch (e) {
+    error('offline', '档案没打开', e.message, 'retry');
+    $('recent').innerHTML = '<div class="empty">连接恢复后点「重试」。</div>';
+  }
+}
+
+window.addEventListener('offline', () => error('offline', '断网了', '档案还在服务端。网络恢复后点「重试」。', 'retry'));
+const sessionStartedAt = Date.now();
+window.addEventListener('pagehide', () => track('session_end', {screen: 'home', duration_ms: Date.now() - sessionStartedAt}));
+track('screen_open', {screen: 'home'});
+load();
+</script>
+</body>
+</html>

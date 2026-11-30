@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ede1">
+<title>纳纳 · 档案</title>
+<link rel="stylesheet" href="/static/nana.css">
+<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="纳纳">
+
+<style>
+  .photo-mask { position: fixed; inset: 0; z-index: 70; background: rgba(24,21,18,.96); display: none;
+    flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
+  .photo-mask.on { display: flex; }
+  .photo-top { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; }
+  .photo-top .grow { flex: 1; min-width: 0; }
+  .photo-top b { display: block; font-size: 16px; line-height: 1.3; }
+  .photo-top span { display: block; font-size: 12px; color: rgba(255,255,255,.7); margin-top: 2px; }
+  .photo-top button { min-height: 44px; padding: 4px 12px; border-color: rgba(255,255,255,.35);
+    background: rgba(0,0,0,.35); color: #fff; }
+  .photo-stage { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
+  .photo-main { max-width: 100%; max-height: calc(100dvh - 150px); object-fit: contain; cursor: zoom-in; }
+  .photo-main.zoom { max-width: none; max-height: none; width: 200%; cursor: zoom-out; }
+  .photo-note { font-size: 12px; color: rgba(255,255,255,.72); text-align: center; padding-top: 6px; }
+  .room-head h2 { font-size: 13px !important; letter-spacing: .06em; color: var(--muted);
+    font-family: -apple-system, "PingFang SC", sans-serif !important; font-weight: 500; }
+  .room-head span { font-size: 12px; }
+  .row-item.dim .grid-name { color: var(--muted); font-weight: 400; }
+  .row-item.dim .meta { opacity: .85; }
+  .search input { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    padding-left: 36px; min-height: 48px; }
+  .search .i { top: 15px; left: 4px; }
+  .row-item.dim .grid-name { color: #8d8577; }
+  .res-item { border-bottom: 1px solid var(--line); }
+  .res-item .top1 { display: flex; align-items: center; gap: 8px; }
+  .res-item .tag { flex: none; }
+  .thumb { width: 52px; height: 52px; flex: none; border-radius: 2px; overflow: hidden;
+    border: 1px solid var(--line); background: #EFE7D8; display: grid; place-items: center; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .ph { font: 500 15px/1 var(--serif); color: var(--muted); }
+  .row-item { gap: 14px; }
+  .row-item.quiet .state { flex: none; white-space: nowrap; }
+  .row-item .main { gap: 4px; }
+  .export-row { margin: 30px 0 0; padding-top: 16px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px; }
+  .export-row .grow { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); }
+  .export-row .linkbtn { min-height: 40px; font-size: 14px; padding: 4px 6px; }
+  .hintline{font-size:12px;line-height:1.5;color:#8d8577;margin:6px 0 0;letter-spacing:0}
+  /* 给他们用的一版：字大一点、词口语一点 */
+  :root{--muted:#5C5548}
+  .wrap{font-size:17px}
+  .wrap{padding-top:calc(18px + var(--safe-top))}
+  .row-item.dim .grid-name{color:var(--muted)}
+  .hintline{font-size:14px;color:#5C5548;margin:8px 0 0;line-height:1.5}
+  .search input{font-size:18px;height:56px}
+  .search .i{top:17px}
+  .room-head{margin:22px 0 6px}
+  .room:first-child .room-head{margin-top:6px}
+  .room-head h2{font-size:16px !important;letter-spacing:.02em;line-height:1.3}
+  .room-head span{font-size:14px}
+  .row-item{min-height:66px;padding:12px 0}
+  .row-item .grid-name{font-size:19px}
+  .row-item .meta{font-size:15px;line-height:1.5;margin-top:4px}
+  .oneline{font-size:15px;line-height:1.6;margin:0 0 14px}
+  .row-item.quiet{min-height:62px}
+  .row-item.quiet .grid-name{font-size:16px}
+  .row-item.quiet .meta{font-size:14px}
+  .row-item .state{font-size:15px;min-height:44px;display:flex;align-items:center}
+  .export-row .grow{font-size:14px;line-height:1.6}
+  .export-row .linkbtn{font-size:16px;min-height:48px}
+  .nav .more{width:auto;min-width:64px;height:48px;font-size:15px;padding:0 6px;white-space:nowrap;flex:none;letter-spacing:0;line-height:48px}
+</style>
+</head>
+<body>
+<div class="wrap" style="padding-bottom:40px">
+  <header class="nav">
+    <button class="back" type="button" onclick="location.href='/'">
+      <svg class="i"><use href="/static/icons.svg#i-back"></use></svg>纳纳
+    </button>
+    <div class="grow"></div>
+    <button class="more" type="button" onclick="openMore()" aria-label="更多">更多</button>
+  </header>
+
+  <div id="errorBar" class="bar bad hidden" role="alert">
+    <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+    <div class="grow"><div class="err-title" id="errorTitle">档案没打开</div><div id="errorText"></div></div>
+    <button onclick="load()">重试</button>
+  </div>
+
+  <h1 style="font-size:28px;margin:2px 0 6px" id="title">我的家</h1>
+  <p class="oneline" id="lead" style="margin:0 0 18px">正在读档案…</p>
+  <div class="search">
+    <svg class="i"><use href="/static/icons.svg#i-search"></use></svg>
+    <input type="search" id="q" placeholder="找一件东西，比如剪刀" autocomplete="off" oninput="onSearch()">
+  </div>
+  <p class="hintline">记不清名字也行，按大概的叫法搜。</p>
+
+  <div id="body"><div class="empty"><svg class="i"><use href="/static/icons.svg#i-box"></use></svg><div>正在打开档案…</div></div></div>
+
+  <div class="export-row">
+    <span class="grow">档案是你的，随时可以导出来，一直免费。</span>
+    <button class="linkbtn" type="button" id="exportBtn" onclick="startExport()" style="color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:40px;font-size:14px">导出</button>
+  </div>
+</div>
+
+<div class="sheet-mask" id="mask" onclick="maskClose(event)"><div class="sheet" id="sheet"></div></div>
+
+<div class="photo-mask" id="photoMask" aria-hidden="true">
+  <div class="photo-top">
+    <button class="ghost" onclick="closePhoto()">关闭</button>
+    <div class="grow"><b id="photoTitle">看大图</b><span>点图片可放大</span></div>
+  </div>
+  <div class="photo-stage">
+    <img class="photo-main" id="photoImg" alt="" onclick="this.classList.toggle('zoom')" />
+  </div>
+  <div class="photo-note">原图按物品保存，点图片在 1x / 2x 间切换。</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let DATA = null, query = '', jobTimer = null, openGroups = {};
+
+function sid() { let v = sessionStorage.getItem('nana_session'); if (!v) { v = 's_' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('nana_session', v); } return v; }
+function track(name, payload = {}) { try { fetch('/api/events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, session_id: sid(), payload}), keepalive: true}); } catch (e) {} }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function api(path, opts = {}) {
+  let res;
+  try { res = await fetch(path, opts); } catch (e) { throw new Error('网络断了，档案本身还在。恢复后再试。'); }
+  const text = await res.text(); let data = null;
+  try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!res.ok) {
+    const msg = (data && (data.detail || data.message)) || ('请求失败 ' + res.status);
+    throw new Error(String(msg).replace(/<[^>]+>/g, ' ').slice(0, 140));
+  }
+  return data || {};
+}
+
+// 只说人话，不搬模型的分数
+function srcLabel(i) {
+  const lv = i.confidence && i.confidence.level;
+  if (i.last_confirm && i.last_confirm.source_label && lv) return i.last_confirm.source_label;
+  if (lv === '确认') return '你确认的';
+  if (lv === '较可信') return '扫出来的';
+  return '推测';
+}
+function ago(iso) {
+  if (!iso) return '';
+  const t = new Date(iso); if (isNaN(t)) return '';
+  const now = new Date();
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d1 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const days = Math.round((d0 - d1) / 86400000);
+  if (days <= 0) return '今天'; if (days === 1) return '昨天';
+  if (days < 7) return days + ' 天前';
+  return String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+}
+
+function showError(title, text) {
+  $('errorTitle').textContent = title;
+  $('errorText').textContent = text;
+  $('errorBar').classList.remove('hidden');
+}
+
+async function load() {
+  $('errorBar').classList.add('hidden');
+  try {
+    DATA = await api('/api/archive');
+    $('title').textContent = DATA.household?.name || '我的家';
+    const items = (DATA.items || []).filter(i => i.state !== '已移除');
+    const containers = (DATA.containers || []).filter(c => !c.archived_at);
+    const scanned = containers.filter(c => c.last_scan_at).length;
+    const roomCount = new Set(containers.map(c => c.room_id)).size;
+    $('lead').textContent = `${items.length} 件东西，${containers.length} 处柜子，${roomCount} 个房间`;
+    render();
+  } catch (e) {
+    showError('档案没打开', e.message + ' 档案在服务端，网络恢复后点「重试」。');
+    track('error_shown', {screen: 'archive', error_code: 'offline'});
+    $('body').innerHTML = '<div class="empty"><svg class="i"><use href="/static/icons.svg#i-help"></use></svg><div>连接恢复后再打开。</div></div>';
+  }
+}
+
+function containerItems(c) { return (DATA.items || []).filter(i => i.location && i.location.container_id === c.id && i.state !== '已移除'); }
+
+const SEARCH_FILLERS = ['帮我找一下','帮我找','我想找','我的','我那个','放在哪里','在哪里','在哪儿','放哪儿','放哪了','在哪','哪里','哪儿','找一下','请问','一下'];
+const SYNONYMS = [
+  ['充电线','数据线','充电绳'], ['充电器','充电头','适配器'], ['遥控器','遥控','遥控板'],
+  ['钥匙','锁匙'], ['耳机','耳塞'], ['纸巾','抽纸','卫生纸'], ['药','药品','药盒'],
+  ['电池','电池组'], ['雨伞','伞'], ['剪刀','剪子'], ['衣物','衣服'], ['纸','纸巾'],
+];
+
+function normText(text) {
+  let s = String(text ?? '').trim().toLowerCase();
+  s = s.replace(/[？?。！!，,、：:；;\"'（）()\[\]【】<>《》\s]+/g, '');
+  for (const f of SEARCH_FILLERS) s = s.split(f).join('');
+  return s;
+}
+function bigrams(text) {
+  const s = normText(text);
+  if (s.length <= 1) return s ? new Set([s]) : new Set();
+  const out = new Set();
+  for (let i = 0; i < s.length - 1; i += 1) out.add(s.slice(i, i + 2));
+  return out;
+}
+function jaccard(a, b) {
+  const ba = bigrams(a), bb = bigrams(b);
+  if (!ba.size || !bb.size) return 0;
+  let inter = 0;
+  for (const x of ba) if (bb.has(x)) inter += 1;
+  return inter / (ba.size + bb.size - inter);
+}
+function editDistance(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m + 1}, (_, i) => [i]);
+  for (let j = 1; j <= n; j += 1) dp[0][j] = j;
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[m][n];
+}
+function charOverlap(a, b) {
+  const ca = new Set([...a]), cb = new Set([...b]);
+  if (!ca.size || !cb.size) return 0;
+  let inter = 0;
+  for (const x of ca) if (cb.has(x)) inter += 1;
+  return inter / Math.min(ca.size, cb.size);
+}
+function synonymScore(q, texts) {
+  if (q.length < 2) return 0;
+  for (const group of SYNONYMS) {
+    if (!group.some(t => normText(t) === q)) continue;
+    if (texts.some(t => group.some(word => normText(word) === t))) return 0.72;
+  }
+  return 0;
+}
+function scoreItem(q, item) {
+  const name = normText(item.name);
+  const aliases = (item.aliases || []).map(normText).filter(Boolean);
+  const cat = normText(item.category);
+  if (!q || !name) return 0;
+  if (q === name) return 1;
+  if (aliases.some(a => a === q)) return 0.97;
+  if (q.length >= 2 && (name.includes(q) || (name.length >= 2 && q.includes(name)))) return 0.90;
+  if (q.length >= 2 && aliases.some(a => a.includes(q) || (a.length >= 2 && q.includes(a)))) return 0.85;
+  if (cat && cat.includes(q)) return 0.70;
+  const syn = synonymScore(q, [name, cat, ...aliases].filter(Boolean));
+  if (syn) return syn;
+  const j = Math.max(jaccard(q, name), Math.max(0, ...aliases.map(a => jaccard(q, a))));
+  if (j >= 0.34) return Number((0.45 + 0.5 * j).toFixed(2));
+  const d = editDistance(q, name);
+  if (d <= 1 && Math.min(q.length, name.length) >= 2) return 0.72;
+  const overlap = charOverlap(q, name);
+  if (overlap >= 0.50 && Math.min(q.length, name.length) >= 2) return Number((0.40 + 0.2 * overlap).toFixed(2));
+  return 0;
+}
+
+function resRow(i, top) {
+  const where = [i.location?.room, i.location_text || (i.location?.layer ? '第' + i.location.layer + '层' : '')].filter(Boolean).join(' · ');
+  return `<div class="res-item lrow" ${top ? 'style="background:var(--card)"' : ''} role="button" tabindex="0"
+      onclick="itemSheet('${esc(i.id)}')" onkeydown="if(event.key==='Enter')itemSheet('${esc(i.id)}')">
+    <span class="main">
+      <span class="nm">${esc(i.name)}${top ? ' <span class="tag moss">最可能</span>' : ''}</span>
+      <span class="wt">${esc(where)} · ${esc(srcLabel(i))}${i.last_confirm?.at ? ' · ' + esc(ago(i.last_confirm.at)) : ''}</span>
+    </span>
+    <span class="dots">⋯</span>
+  </div>`;
+}
+
+function renderSearch(q) {
+  const items = DATA.items || [];
+  const scored = items
+    .map(i => ({i, score: scoreItem(q, i)}))
+    .filter(x => x.score > 0 && x.i.state !== '已移除')
+    .sort((a, b) =>
+      (b.score - a.score)
+      || ((b.i.confidence?.score || 0) - (a.i.confidence?.score || 0))
+      || String(b.i.last_confirm?.at || '').localeCompare(String(a.i.last_confirm?.at || ''))
+    );
+  if (!scored.length) {
+    $('body').innerHTML = `<div class="empty"><svg class="i"><use href="/static/icons.svg#i-search"></use></svg>
+      <div>档案里没有「${esc(q)}」</div><div style="margin-top:4px">可以换个叫法；或者确实还没扫过那一格。</div>
+      <div style="margin-top:14px"><button onclick="clearSearch()">回到全部格子</button></div></div>`;
+    return;
+  }
+  $('body').innerHTML = scored.map((s, idx) => resRow(s.i, idx === 0)).join('')
+    + `<button class="linkbtn block" style="margin-top:16px" onclick="clearSearch()">回到全部格子</button>`;
+}
+
+const TYPE_WORD = { '柜': '柜子', '架': '架子', '抽屉': '抽屉', '箱': '箱子', '袋': '袋子', '盒': '盒子' };
+function gridRow(c, dim) {
+  const n = containerItems(c).length;
+  const tw = TYPE_WORD[c.type] || c.type || '柜子';
+  const when = c.last_scan_at ? `${esc(ago(c.last_scan_at))}扫过` : (n ? '时间没记住' : '还没扫过');
+  const thumb = c.cover_url
+    ? `<img src="${esc(c.cover_url)}" alt="" loading="lazy">`
+    : `<span class="ph">${esc((TYPE_WORD[c.type] || '格').slice(0, 1))}</span>`;
+  return `<button class="row-item${dim ? ' dim' : ''}" onclick="location.href='/container/${encodeURIComponent(c.id)}'">
+    <span class="thumb">${thumb}</span>
+    <span class="main">
+      <span class="grid-name">${esc(c.name)}</span>
+      <span class="meta"><span>${esc(tw)}，${n} 件东西，${when}</span></span>
+    </span>
+  </button>`;
+}
+
+function toggleGroup(roomId) {
+  openGroups[roomId] = !openGroups[roomId];
+  render();
+}
+
+function render() {
+  if (!DATA) return;
+  const items = DATA.items || [];
+  const containers = (DATA.containers || []).filter(c => !c.archived_at);
+  const rooms = DATA.rooms || [];
+  const q = normText(query);
+  if (q) { renderSearch(q); return; }
+  let html = '';
+  for (const room of rooms) {
+    const cs = containers.filter(c => c.room_id === room.id);
+    if (!cs.length) continue;
+    const roomItems = items.filter(i => i.location && i.location.room === room.name && i.state !== '已移除');
+    html += `<section class="room"><div class="room-head"><h2>${esc(room.name)}</h2><span>${cs.length} 处，${roomItems.length ? roomItems.length + ' 件东西' : '还没有东西'}</span></div>`;
+    const sorted = cs.slice().sort((a, b) => {
+      const sa = a.last_scan_at || '', sb = b.last_scan_at || '';
+      if (sa === sb) return String(a.name).localeCompare(String(b.name));
+      return sb.localeCompare(sa);
+    });
+    const scanned = sorted.filter(c => c.last_scan_at);
+    // 有东西但没记时间：内容是真的，单独成行，不并进「没扫」
+    const untimed = sorted.filter(c => !c.last_scan_at && containerItems(c).length > 0);
+    const fresh = sorted.filter(c => !c.last_scan_at && containerItems(c).length === 0);
+    for (const c of scanned) html += gridRow(c, false);
+    for (const c of untimed) html += gridRow(c, true);
+    if (fresh.length === 1) {
+      html += gridRow(fresh[0], true);
+    } else if (fresh.length > 1) {
+      const open = !!openGroups[room.id];
+      html += `<button class="row-item quiet" type="button" onclick="toggleGroup('${esc(room.id)}')">
+        <span class="main"><span class="grid-name">还有 ${fresh.length} 处没扫过，能补扫</span></span>
+        <span class="state">${open ? '收起 ›' : '点开 ›'}</span>
+      </button>`;
+      if (open) for (const c of fresh) html += gridRow(c, true);
+    }
+    html += '</section>';
+  }
+  $('body').innerHTML = html || `<div class="empty"><svg class="i"><use href="/static/icons.svg#i-box"></use></svg>
+    <div>档案还是空的</div><div style="margin-top:4px">回首页扫一格，90 秒就有第一条记录。</div>
+    <div style="margin-top:16px"><button class="primary" onclick="location.href='/'">去扫一格</button></div></div>`;
+}
+
+function onSearch() { query = $('q').value; render(); }
+function clearSearch() { if ($('q')) $('q').value = ''; query = ''; render(); if ($('q')) $('q').focus(); }
+function openSheet(html) { $('sheet').innerHTML = html; $('mask').classList.add('on'); }
+function closeSheet() { $('mask').classList.remove('on'); }
+function maskClose(ev) { if (ev.target === $('mask')) closeSheet(); }
+
+function openMore() {
+  openSheet(`<h2>档案</h2>
+    <p class="sub">${esc(DATA?.household?.name || '我的家')} · 位置是「最后已知」，每条都带时间和来源。</p>
+    <button class="opt" type="button" onclick="closeSheet();location.href='/'"><span>回首页</span><span>›</span></button>
+    <button class="opt" type="button" onclick="closeSheet();location.href='/usage'"><span>用量与费用</span><span>›</span></button>
+    <button class="opt" type="button" onclick="startExport()"><span>导出档案</span><span>›</span></button>
+    <div class="actions" style="margin-top:18px"><button class="grow" onclick="closeSheet()">关闭</button></div>`);
+}
+
+function itemSheet(id) {
+  const item = (DATA.items || []).find(i => i.id === id);
+  if (!item) return;
+  const where = [item.location?.room, item.location_text || (item.location?.layer ? '第' + item.location.layer + '层' : '')].filter(Boolean).join(' · ');
+  openSheet(`<h2>${esc(item.name)}</h2>
+    <p class="sub">${esc(where)} · ${esc(srcLabel(item))}${item.last_confirm?.at ? ' · ' + esc(item.last_confirm.at.slice(0, 10)) : ''}</p>
+    ${item.photo_url ? `<div class="coverbox" style="margin:8px 0 16px"><img src="${esc(item.photo_url)}" alt="" onerror="this.style.display='none'"></div>` : ''}
+    <button class="opt" type="button" onclick="editItem('${esc(id)}')"><span>改名或换一格</span><span>›</span></button>
+    <button class="opt danger" type="button" onclick="goneItem('${esc(id)}')"><span>不在了</span><span>›</span></button>
+    <div class="actions" style="margin-top:18px"><button class="grow" onclick="closeSheet()">关闭</button></div>`);
+}
+
+function editItem(id) {
+  const item = DATA.items.find(i => i.id === id);
+  if (!item) return;
+  const containers = (DATA.containers || []).filter(c => !c.archived_at);
+  const cur = item.location?.container_id || '';
+  openSheet(`
+    <h2>改这一件</h2>
+    <p class="sub">改名最多 12 个字。改完立刻生效，旧记录留作历史。</p>
+    <label class="field"><span>名称</span><input type="text" id="editName" maxlength="12" value="${esc(item.name)}"></label>
+    <label class="field"><span>放在哪一格</span><select id="editContainer">
+      ${containers.map(c => `<option value="${esc(c.id)}" ${c.id === cur ? 'selected' : ''}>${esc(c.room_name)} · ${esc(c.name)}</option>`).join('')}
+    </select></label>
+    <label class="field"><span>第几层</span><select id="editLayer">
+      ${[1,2,3].map(n => `<option value="${n}" ${item.location?.layer === n ? 'selected' : ''}>第 ${n} 层</option>`).join('')}
+      <option value="" ${item.location?.layer ? '' : 'selected'}>不确定</option>
+    </select></label>
+    <div class="actions"><button class="grow" onclick="closeSheet()">先不改</button><button class="primary grow" onclick="saveEdit('${esc(id)}')">存下</button></div>`);
+}
+
+async function saveEdit(id) {
+  const name = $('editName').value.trim();
+  if (!name) { $('editName').focus(); return; }
+  const layer = $('editLayer').value;
+  try {
+    await api('/api/items/' + id, {method: 'PATCH', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, container_id: $('editContainer').value, layer: layer ? Number(layer) : null, source: 'manual'})});
+    closeSheet(); await load();
+  } catch (e) { showError('没改成', e.message); closeSheet(); }
+}
+
+async function goneItem(id) {
+  try {
+    await api('/api/items/' + id, {method: 'PATCH', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({state: '已移除', source: 'manual'})});
+    track('backfill_click', {screen: 'archive', action: 'not_there', item_id: id});
+    closeSheet(); await load();
+  } catch (e) { showError('没记上', e.message); }
+}
+
+function openPhoto(url, name) {
+  const img = $('photoImg');
+  img.classList.remove('zoom');
+  img.src = url;
+  $('photoTitle').textContent = name || '看大图';
+  $('photoMask').classList.add('on');
+  $('photoMask').setAttribute('aria-hidden', 'false');
+}
+function closePhoto() {
+  $('photoMask').classList.remove('on');
+  $('photoMask').setAttribute('aria-hidden', 'true');
+  $('photoImg').removeAttribute('src');
+}
+
+async function startExport() {
+  if (jobTimer) return;
+  track('export_job', {screen: 'archive', status: 'start'});
+  if ($('exportBtn')) { $('exportBtn').disabled = true; }
+  openSheet(`<h2>正在打包</h2><p class="sub" id="exportSub">先数一下件数，马上开始。</p>
+    <div class="progressbar"><i id="exportBar"></i></div>
+    <div class="kv"><span>进度</span><b id="exportCount" class="mono-num">0 / —</b></div>
+    <div class="kv"><span>包里有什么</span><span>nana.md · nana.json · photos/</span></div>
+    <p class="note" id="exportNote">200 件以内通常 10 秒完成；可以切走，回来再看。</p>
+    <div class="actions" id="exportActions"><button class="grow" onclick="closeSheet()">后台打包</button></div>`);
+  try {
+    const job = await api('/api/exports/jobs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})});
+    pollJob(job.job_id);
+  } catch (e) { exportFailed(e.message); }
+}
+
+async function pollJob(id) {
+  clearTimeout(jobTimer);
+  try {
+    const job = await api('/api/exports/jobs/' + id);
+    if ($('exportCount')) $('exportCount').textContent = `${job.done} / ${job.total}`;
+    if ($('exportBar')) $('exportBar').style.width = `${job.total ? Math.round(job.done / job.total * 100) : 0}%`;
+    if ($('exportSub')) $('exportSub').textContent = job.progress_text || '正在打包';
+    if (job.status === 'done') {
+      $('exportSub').textContent = '打包好了，可以下载。';
+      $('exportNote').textContent = 'zip 里有 nana.md、nana.json 和 photos/；nana.md 手机能直接打开，全文可搜。';
+      $('exportActions').innerHTML = `<button class="grow" onclick="closeSheet()">稍后再看</button>
+        <a class="btn primary grow" href="${esc(job.download_url)}" download>下载 zip</a>`;
+      if ($('exportBtn')) $('exportBtn').disabled = false;
+      track('export_job', {screen: 'archive', status: 'done', total: job.total});
+      jobTimer = null; return;
+    }
+    if (job.status === 'failed') { exportFailed(job.error || '打包失败'); return; }
+    jobTimer = setTimeout(() => pollJob(id), 500);
+  } catch (e) { exportFailed(e.message); }
+}
+
+function exportFailed(msg) {
+  clearTimeout(jobTimer); jobTimer = null;
+  if ($('exportSub')) $('exportSub').textContent = '打包没完成：' + msg;
+  if ($('exportNote')) $('exportNote').textContent = '档案本身没有丢。可以再点一次「导出」；如果连续失败，先看「用量」。';
+  if ($('exportActions')) $('exportActions').innerHTML = '<button class="primary grow" onclick="closeSheet();startExport()">再试一次</button>';
+  if ($('exportBtn')) $('exportBtn').disabled = false;
+  track('error_shown', {screen: 'archive', error_code: 'export_failed'});
+}
+
+const sessionStartedAt = Date.now();
+window.addEventListener('pagehide', () => track('session_end', {screen: 'archive', duration_ms: Date.now() - sessionStartedAt}));
+track('screen_open', {screen: 'archive'});
+load();
+</script>
+</body>
+</html>

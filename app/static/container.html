@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ede1">
+<title>纳纳 · 格子</title>
+<link rel="stylesheet" href="/static/nana.css">
+<style>
+  .photo-mask { position: fixed; inset: 0; z-index: 70; background: rgba(24,21,18,.96); display: none;
+    flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
+  .photo-mask.on { display: flex; }
+  .photo-top { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; }
+  .photo-top .grow { flex: 1; min-width: 0; }
+  .photo-top b { display: block; font-size: 16px; line-height: 1.3; }
+  .photo-top span { display: block; font-size: 12px; color: rgba(255,255,255,.7); margin-top: 2px; }
+  .photo-top button { min-height: 44px; padding: 4px 12px; border-color: rgba(255,255,255,.35);
+    background: rgba(0,0,0,.35); color: #fff; }
+  .photo-stage { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
+  .photo-main { max-width: 100%; max-height: calc(100dvh - 150px); object-fit: contain; cursor: zoom-in; }
+  .photo-main.zoom { max-width: none; max-height: none; width: 200%; cursor: zoom-out; }
+  .photo-note { font-size: 12px; color: rgba(255,255,255,.72); text-align: center; padding-top: 6px; }
+  .edit-panel { margin: 16px 0 0; padding: 16px; border: 1px solid var(--line); background: var(--card); }
+  .edit-panel[hidden] { display: none; }
+  .notice-fixed { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 8px 20px calc(8px + var(--safe-bottom));
+    background: var(--card); border-top: 1px solid var(--line); }
+  .notice-fixed[hidden] { display: none; }
+  .notice-fixed .bar { margin: 0; }
+  .cover-hint { display: none; }
+  #coverBox { aspect-ratio: 4/3; height: auto; max-height: 250px; margin: 16px 0 6px; }
+  #coverBox img { cursor: zoom-in; object-position: center 55%; }
+  .listnote { font-size: 12px; color: var(--muted); margin: 0 0 4px; line-height: 1.6; }
+  /* 给他们用的一版：字大一点、词口语一点 */
+  :root{--muted:#5C5548}
+  .wrap{font-size:17px}
+  .wrap{padding-top:calc(18px + var(--safe-top))}
+  .crumbs{font-size:15px;line-height:1.5;margin:0 0 6px}
+  .section h2{font-size:21px}
+  .section .label{font-size:15px}
+  .listnote{font-size:14px;line-height:1.6;margin:2px 0 6px}
+  .note{font-size:14px;line-height:1.65}
+  .lrow{min-height:58px;padding:14px 0}
+  .lrow .nm{font-size:18px}
+  .lrow .wt{font-size:14px}
+  .lrow .dots{display:none}
+  .section .label{display:none}
+  .layer-grp{font-size:14px;margin-top:14px}
+  .footbar .primary{min-height:64px;font-size:19px}
+  .nav .more{width:auto;min-width:64px;height:48px;font-size:15px;padding:0 6px;white-space:nowrap;flex:none;letter-spacing:0;line-height:48px}
+  .cicon{width:44px;height:44px;border:1px solid var(--line);border-radius:2px;background:var(--card);
+    display:grid;place-items:center;color:var(--muted);margin:4px 0 8px}
+  .cicon .i{width:26px;height:26px;stroke-width:1.4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <button class="back" type="button" onclick="location.href='/archive'">
+      <svg class="i"><use href="/static/icons.svg#i-back"></use></svg><span id="backRoom">档案</span>
+    </button>
+    <div class="grow"></div>
+    <button class="more" type="button" onclick="openMore()" aria-label="更多">更多</button>
+  </header>
+
+  <div id="errorBar" class="bar bad hidden" role="alert">
+    <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+    <div class="grow"><div class="err-title">格子没打开</div><div id="errorText"></div></div>
+    <button onclick="load()">重试</button>
+  </div>
+
+  <div class="cicon" id="cIcon" aria-hidden="true"></div>
+  <h1 id="name" style="margin:2px 0 2px">正在打开…</h1>
+  <p class="crumbs" id="meta"></p>
+
+  <div class="coverbox hidden" id="coverBox"><img id="coverImg" alt="" onclick="openPhoto(this.src,'这一格')"></div>
+
+  <div class="edit-panel" id="editPanel" hidden>
+    <div class="field"><span>格子名</span><input type="text" id="fName" maxlength="20" autocomplete="off" placeholder="例如：书柜第二层"></div>
+    <div class="field"><span>房间</span><input type="text" id="fRoom" list="roomList" maxlength="20" autocomplete="off" placeholder="例如：书房"></div>
+    <datalist id="roomList"></datalist>
+    <div class="field"><span>类型</span><select id="fType"></select></div>
+    <div class="field"><span>备注（可选）</span><input type="text" id="fHint" maxlength="40" autocomplete="off" placeholder="例如：左边放证件，右边放说明书"></div>
+    <div class="actions">
+      <button onclick="cancelEdit()">取消</button>
+      <button class="primary" id="saveBtn" onclick="saveEdit()">保存这一格</button>
+    </div>
+  </div>
+
+  <div class="section"><h2>这一格里有</h2><span class="label" id="itemCount"></span></div>
+  <div id="items"><div class="empty"><svg class="i"><use href="/static/icons.svg#i-box"></use></svg><div>正在打开这一格…</div></div></div>
+  <div class="note" style="margin-top:26px">只记柜内，不拍人脸；原始视频 7 天后自动删除。</div>
+</div>
+
+<div class="footer" id="footer">
+  <div class="inner"><button class="primary" id="scanBtn" onclick="scanAgain()">扫这里</button></div>
+</div>
+
+<div class="notice-fixed" id="notice" hidden>
+  <div class="bar bad" id="noticeBar" role="alert">
+    <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+    <div class="grow" id="noticeText"></div>
+    <button onclick="hideNotice()">知道了</button>
+  </div>
+</div>
+
+<div class="sheet-mask" id="mask" onclick="maskClose(event)"><div class="sheet" id="sheet"></div></div>
+
+<div class="photo-mask" id="photoMask" aria-hidden="true">
+  <div class="photo-top">
+    <button class="ghost" onclick="closePhoto()">关闭</button>
+    <div class="grow"><b id="photoTitle">看大图</b><span>点图片可放大</span></div>
+  </div>
+  <div class="photo-stage">
+    <img class="photo-main" id="photoImg" alt="" onclick="this.classList.toggle('zoom')" />
+  </div>
+  <div class="photo-note">原图按物品保存，点图片在 1x / 2x 间切换。</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const CID = decodeURIComponent(location.pathname.split('/').pop());
+let DATA = null, editing = false;
+
+function sid() { let v = sessionStorage.getItem('nana_session'); if (!v) { v = 's_' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('nana_session', v); } return v; }
+function track(name, payload = {}) { try { fetch('/api/events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, session_id: sid(), payload}), keepalive: true}); } catch (e) {} }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function ago(iso) {
+  if (!iso) return '还没扫';
+  const t = new Date(iso); if (isNaN(t)) return '还没扫';
+  const now = new Date();
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d1 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const days = Math.round((d0 - d1) / 86400000);
+  if (days <= 0) return '今天确认';
+  if (days === 1) return '昨天确认';
+  if (days < 7) return days + ' 天前确认';
+  return String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0') + ' 确认';
+}
+function srcLabel(i) {
+  const lv = i.confidence && i.confidence.level;
+  if (lv === '确认') return '你确认的';
+  if (lv === '较可信') return '扫出来的';
+  return '推测';
+}
+
+async function api(path, opts = {}) {
+  let res;
+  try { res = await fetch(path, opts); } catch (e) { throw new Error('网络断了，档案本身还在。恢复后再试。'); }
+  const text = await res.text(); let data = null;
+  try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!res.ok) {
+    const msg = (data && (data.detail || data.message)) || ('请求失败 ' + res.status);
+    throw new Error(String(msg).replace(/<[^>]+>/g, ' ').slice(0, 140));
+  }
+  return data || {};
+}
+
+function showNotice(text, ok = false) {
+  $('noticeText').textContent = text;
+  $('noticeBar').className = 'bar ' + (ok ? 'ok' : 'bad');
+  $('notice').hidden = false;
+}
+function hideNotice() { $('notice').hidden = true; }
+
+const GRID_ICON_RULES = [
+  ['冰箱', 'i-fridge'], ['书柜', 'i-shelf'], ['衣柜', 'i-wardrobe'], ['书桌', 'i-desk'],
+  ['电视柜', 'i-tvcab'], ['床头柜', 'i-drawer'], ['收纳箱', 'i-storagebox'], ['储物箱', 'i-storagebox'],
+  ['抽屉', 'i-drawer'], ['挂钩', 'i-hook'], ['台面', 'i-counter'], ['缝隙', 'i-gap'], ['床', 'i-bed'],
+];
+const TYPE_ICON = { '柜': 'i-cabinet', '架': 'i-shelf', '箱': 'i-storagebox', '抽屉': 'i-drawer',
+  '挂钩': 'i-hook', '台面': 'i-counter', '缝隙': 'i-gap' };
+function gridIcon(name, type) {
+  const n = name || '';
+  for (const [k, v] of GRID_ICON_RULES) if (n.includes(k)) return v;
+  return TYPE_ICON[type] || 'i-cabinet';
+}
+
+async function load() {
+  $('errorBar').classList.add('hidden');
+  hideNotice();
+  try {
+    DATA = await api('/api/containers/' + encodeURIComponent(CID));
+    const c = DATA.container || {};
+    document.title = '纳纳 · ' + (c.name || '格子');
+    $('name').textContent = c.name || '未命名格';
+    $('cIcon').innerHTML = `<svg class="i"><use href="/static/icons.svg#${gridIcon(c.name, c.type || c.container_type)}"></use></svg>`;
+    $('backRoom').textContent = c.room_name || '档案';
+    const n = DATA.counts?.items ?? (DATA.items || []).length;
+    const tw = { '柜': '柜子', '架': '架子', '抽屉': '抽屉', '箱': '箱子', '袋': '袋子', '盒': '盒子' }[c.type] || c.type || '柜子';
+    const when = c.last_scan_at ? ago(c.last_scan_at) : '还没扫过';
+    $('meta').textContent = `${tw}，${n} 件东西，${when}`;
+    if (c.hint) $('meta').textContent += '，在' + c.hint;
+    const cover = c.cover_url || c.cover || null;
+    if (cover) {
+      $('coverImg').src = cover;
+      $('coverBox').classList.remove('hidden');
+    }
+    renderItems();
+    fillForm();
+    if (location.hash === '#edit') toggleEdit(true);
+    track('screen_open', {screen: 'container', container_id: CID});
+  } catch (e) {
+    $('errorText').textContent = e.message;
+    $('errorBar').classList.remove('hidden');
+    $('items').innerHTML = '<div class="empty"><div>连接恢复后再打开这一格。</div></div>';
+    track('error_shown', {screen: 'container', error_code: 'load_failed'});
+  }
+}
+
+function fillForm() {
+  const c = DATA.container || {};
+  $('fName').value = c.name || '';
+  $('fRoom').value = c.room_name || '';
+  $('fHint').value = c.hint || '';
+  $('roomList').innerHTML = (DATA.rooms || []).map(r => `<option value="${esc(r.name)}"></option>`).join('');
+  $('fType').innerHTML = (DATA.types || []).map(t => `<option value="${esc(t)}" ${t === c.type ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+
+function renderItems() {
+  const items = DATA.items || [];
+  $('itemCount').textContent = items.length ? `${items.length} 件东西` : '';
+  if (!items.length) {
+    $('items').innerHTML = `<div class="empty"><div>这一格里还没有东西。</div><div style="margin-top:4px">点下面的大按钮，扫一下就有了。</div></div>`;
+    return;
+  }
+  const grouped = (() => {
+    const ls = new Set(items.map(i => i.layer || i.location?.layer).filter(Boolean));
+    return items.length >= 6 && ls.size >= 2;
+  })();
+  const row = (i) => {
+    const lbl = srcLabel(i);
+    // 「扫出来的」是默认状态，18 行重复它只是噪音；只把「你确认的」「推测」写出来
+    const layer = (i.layer || i.location?.layer) ? '第 ' + (i.layer || i.location?.layer) + ' 层' : '';
+    const parts = [grouped ? '' : layer, lbl === '扫出来的' ? '' : lbl].filter(Boolean);
+    const wt = parts.length ? `<span class="wt">${esc(parts.join(' · '))}</span>` : '';
+    return `
+    <div class="lrow" role="button" tabindex="0" onclick="itemSheet('${esc(i.id)}')" onkeydown="if(event.key==='Enter')itemSheet('${esc(i.id)}')">
+      <span class="main">
+        <span class="nm">${esc(i.name)}</span>${wt}
+      </span>
+      <span class="dots">更多</span>
+    </div>`;
+  };
+  const allDefault = items.every(i => srcLabel(i) === '扫出来的');
+  const note = (grouped && allDefault)
+    ? `<p class="listnote">这些是扫出来的。点一件，能看来源和时间。</p>` : '';
+  if (grouped) {
+    const groups = {};
+    for (const i of items) {
+      const l = i.layer || i.location?.layer || 0;
+      (groups[l] = groups[l] || []).push(i);
+    }
+    $('items').innerHTML = note + Object.keys(groups).sort((a, b) => a - b).map(l =>
+      `<div class="layer-grp">${l > 0 ? '第 ' + l + ' 层' : '还没记层'}</div>` + groups[l].map(row).join('')
+    ).join('');
+  } else {
+    $('items').innerHTML = note + items.map(row).join('');
+  }
+}
+
+function toggleEdit(force) {
+  if (!DATA) return;
+  editing = force === true ? true : !editing;
+  $('editPanel').hidden = !editing;
+  if (editing) {
+    fillForm();
+    $('editPanel').scrollIntoView({block: 'nearest'});
+    $('fName').focus();
+  }
+}
+function cancelEdit() { editing = false; $('editPanel').hidden = true; fillForm(); }
+
+async function saveEdit() {
+  const name = $('fName').value.trim();
+  if (!name) { showNotice('格子名不能为空。'); return; }
+  $('saveBtn').disabled = true;
+  $('saveBtn').textContent = '正在保存…';
+  try {
+    const out = await api('/api/containers/' + encodeURIComponent(CID), {
+      method: 'PATCH', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name, room: $('fRoom').value.trim() || '储物间', type: $('fType').value, hint: $('fHint').value.trim()}),
+    });
+    DATA.container = out.container;
+    editing = false; $('editPanel').hidden = true;
+    await load();
+    showNotice('这一格已保存。', true);
+  } catch (e) {
+    showNotice(e.message);
+  } finally {
+    $('saveBtn').disabled = false;
+    $('saveBtn').textContent = '保存这一格';
+  }
+}
+
+async function scanAgain() {
+  try {
+    const out = await api('/api/scans', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({container_id: CID})});
+    track('record_start', {screen: 'container', container_id: CID, scan_id: out.scan_id});
+    location.href = out.collect_url;
+  } catch (e) {
+    showNotice(e.message);
+  }
+}
+
+function openSheet(html) { $('sheet').innerHTML = html; $('mask').classList.add('on'); }
+function closeSheet() { $('mask').classList.remove('on'); }
+function maskClose(ev) { if (ev.target === $('mask')) closeSheet(); }
+
+function openMore() {
+  const c = DATA?.container || {};
+  openSheet(`<h2>${esc(c.name || '这一格')}</h2>
+    <p class="sub">${esc(c.room_name || '')} · ${DATA?.counts?.items ?? 0} 件 · ${esc(ago(c.last_scan_at))}</p>
+    <button class="opt" type="button" onclick="closeSheet();toggleEdit(true)"><span>编辑这一格</span><span>›</span></button>
+    <button class="opt" type="button" onclick="closeSheet();scanAgain()"><span>重扫这一格</span><span>›</span></button>
+    <button class="opt danger" type="button" onclick="closeSheet();askDelete()"><span>删除整格</span><span>›</span></button>
+    <div class="sheet-close"><button class="linkbtn" onclick="closeSheet()">关闭</button></div>`);
+}
+
+function itemSheet(id) {
+  const item = (DATA.items || []).find(i => i.id === id);
+  if (!item) return;
+  const layer = item.layer || item.location?.layer;
+  openSheet(`<h2>${esc(item.name)}</h2>
+    <p class="sub">${layer ? '第 ' + layer + ' 层' : '还没记层'} · ${esc(srcLabel(item))}${item.last_confirm?.at ? ' · ' + esc(item.last_confirm.at.slice(0, 10)) : ''}</p>
+    ${item.photo_url ? `<div class="coverbox" style="margin:8px 0 16px"><img src="${esc(item.photo_url)}" alt="" onclick="openPhoto('${esc(item.photo_url)}','${esc(item.name)}')" onerror="this.style.display='none'"></div>` : ''}
+    <button class="opt" type="button" onclick="editItem('${esc(id)}','${esc(item.name)}')"><span>改名</span><span>›</span></button>
+    <button class="opt danger" type="button" onclick="goneItem('${esc(id)}')"><span>不在了</span><span>›</span></button>
+    <div class="sheet-close"><button class="linkbtn" onclick="closeSheet()">关闭</button></div>`);
+}
+
+function editItem(id, name) {
+  openSheet(`<h2>改物品名</h2><p class="sub">最多 12 个字；改完会写一条人工记录。</p>
+    <div class="field"><span>物品名</span><input type="text" id="itemName" maxlength="12" value="${esc(name)}"></div>
+    <div class="actions"><button onclick="closeSheet()">取消</button><button class="primary" onclick="saveItem('${esc(id)}')">保存</button></div>`);
+  setTimeout(() => $('itemName')?.focus(), 50);
+}
+
+async function saveItem(id) {
+  const name = $('itemName').value.trim();
+  if (!name) { showNotice('物品名不能为空。'); return; }
+  try {
+    await api('/api/items/' + encodeURIComponent(id), {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})});
+    closeSheet();
+    await load();
+    showNotice('物品名已改。', true);
+  } catch (e) { showNotice(e.message); }
+}
+
+async function goneItem(id) {
+  try {
+    await api('/api/items/' + encodeURIComponent(id), {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state: '已移除', source: 'manual'})});
+    closeSheet();
+    await load();
+    showNotice('已记为不在了；旧记录保留。', true);
+  } catch (e) { showNotice(e.message); }
+}
+
+function askDelete() {
+  const c = DATA?.container || {};
+  openSheet(`<h2>删除「${esc(c.name || '这一格')}」？</h2>
+    <p class="sub">这一格会移出当前档案，不再参与查询。里面的 ${DATA?.counts?.items ?? 0} 件物品记为归档，旧记录和照片保留。</p>
+    <div class="actions"><button onclick="closeSheet()">先不删</button><button class="primary" onclick="doDelete()">确认删除整格</button></div>`);
+}
+
+async function doDelete() {
+  try {
+    await api('/api/containers/' + encodeURIComponent(CID) + '?confirm=true', {method: 'DELETE'});
+    location.href = '/archive';
+  } catch (e) { closeSheet(); showNotice(e.message); }
+}
+
+function openPhoto(url, name) {
+  const img = $('photoImg');
+  img.classList.remove('zoom');
+  img.src = url;
+  $('photoTitle').textContent = name || '看大图';
+  $('photoMask').classList.add('on');
+  $('photoMask').setAttribute('aria-hidden', 'false');
+}
+function closePhoto() {
+  $('photoMask').classList.remove('on');
+  $('photoMask').setAttribute('aria-hidden', 'true');
+  $('photoImg').removeAttribute('src');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePhoto(); closeSheet(); } });
+load();
+</script>
+</body>
+</html>

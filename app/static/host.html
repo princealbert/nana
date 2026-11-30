@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ede1">
+<title>纳纳 · 对话里的卡片</title>
+<link rel="stylesheet" href="/static/nana.css">
+<style>
+  body{background:#eae3d6}
+  .chat{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(14px + var(--safe-top)) 16px calc(176px + var(--safe-bottom));display:flex;flex-direction:column;gap:14px}
+  .chat-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;margin-bottom:6px}
+  .chat-top .who{font-size:12px;color:var(--muted)}
+  .msg{max-width:88%;align-self:flex-end;background:var(--card);border:1px solid var(--line);padding:10px 12px;border-radius:4px;font-size:14px;line-height:1.55}
+  .msg.user{background:#e7ddd0;border-color:#d9cbb8;align-self:flex-end}
+  .msg.bot{align-self:flex-start;max-width:94%;padding:0;background:transparent;border:0}
+  .bubble{background:var(--card);border:1px solid var(--line);padding:12px 14px;border-radius:4px;font-size:14px}
+  .cardmsg{width:100%;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .card-head{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .card-head .grid-no{background:var(--ink);color:#fff}
+  .card-body{padding:12px 14px}
+  .card-title{font-family:"Songti SC","Noto Serif SC",serif;font-size:22px;line-height:1.2;margin-bottom:4px}
+  .where{font-size:17px;font-weight:600;line-height:1.35}
+  .where-sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .evidence{font-size:12px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0 0}
+  .more-line{font-size:12px;color:var(--muted);margin-top:8px}
+  .cover4{width:100%;aspect-ratio:16/10;object-fit:cover;border:1px solid var(--line);border-radius:1px;margin-top:10px;display:block}
+  .mini img,.mini span{width:100%;aspect-ratio:1;border-radius:1px;object-fit:cover;background:#e9e1d3;border:1px solid var(--line)}
+  .mini span{display:grid;place-items:center;color:var(--muted);font-size:12px}
+  .card-actions{display:flex;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line)}
+  .card-actions button{flex:1;min-height:44px;border-radius:4px;font-size:14px;white-space:nowrap;padding:6px 8px}
+  .composer{position:fixed;left:0;right:0;bottom:0;background:rgba(234,227,214,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 16px calc(12px + var(--safe-bottom))}
+  .composer .inner{max-width:480px;margin:0 auto;display:flex;gap:8px;align-items:center}
+  .composer input{flex:1;min-height:44px;border-radius:4px;background:#fff}
+  .composer button{width:44px;min-width:44px;padding:0}
+  .quick{display:flex;flex-wrap:wrap;gap:6px;max-width:480px;margin:0 auto 8px}
+  .quick button{width:auto;min-width:0;flex:0 0 auto;min-height:32px;padding:4px 12px;font-size:12px;white-space:nowrap;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+  h1{font-size:24px;margin:6px 0 12px}
+  .lead{font-size:13px;margin:0}
+  .msg time{display:block;font-size:10px;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="chat">
+  <header class="nav">
+    <a class="back" href="/"><svg class="i i16"><use href="/static/icons.svg#i-back"></use></svg>纳纳</a>
+    <div class="grow"></div>
+    <a class="more" href="/archive" aria-label="看档案">⋯</a>
+  </header>
+
+  <h1>不在 App 里，也在对话里</h1>
+  <p class="lead">宿主的主界面是对话。纳纳把「看一眼 → 判断 → 一个动作」放进卡片，要动手时才跳 H5。</p>
+
+  <div class="msg user">扫完了吗？<time>刚刚</time></div>
+
+  <div class="msg bot" id="scanCard">
+    <div class="cardmsg">
+      <div class="card-head"><svg class="i i16"><use href="/static/icons.svg#i-check"></use></svg><span>扫完卡</span><span class="grid-no">F2 · 02</span><span style="margin-left:auto" id="scanTime">刚刚</span></div>
+      <div class="card-body">
+        <div class="card-title" id="scanTitle">书柜</div>
+        <div class="where-sub" id="scanSub">书房 · 24 件在册</div>
+        <img class="cover4" id="scanCover" alt="" style="display:none">
+        <div class="mini" id="scanThumbs"></div>
+        <div class="more-line" id="scanMore"></div>
+      </div>
+      <div class="card-actions"><button onclick="location.href='/archive'"><svg class="i i16"><use href="/static/icons.svg#i-box"></use></svg>看档案</button><button class="primary" onclick="location.href='/archive'"><svg class="i i16"><use href="/static/icons.svg#i-check"></use></svg>看这一格</button></div>
+    </div>
+  </div>
+
+  <div class="msg bot">
+    <div class="cardmsg" id="resultCard" style="display:none">
+      <div class="card-head"><svg class="i i16"><use href="/static/icons.svg#i-pin"></use></svg><span>结果卡</span><span class="grid-no" id="rNo">—</span><span style="margin-left:auto" id="rAgo">—</span></div>
+      <div class="card-body">
+        <div class="card-title" id="rName">—</div>
+        <div class="where" id="rWhere">—</div>
+        <div class="where-sub" id="rPath">—</div>
+        <div class="evidence">
+          <span class="tag moss" id="rConf">—</span>
+          <span class="tag" id="rSource">—</span>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button id="seenBtn" onclick="answer('seen')"><svg class="i i16"><use href="/static/icons.svg#i-check"></use></svg>我看到了</button>
+        <button id="goneBtn" onclick="answer('not_there')"><svg class="i i16"><use href="/static/icons.svg#i-help"></use></svg>不在了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg bot">
+    <div class="cardmsg" id="emptyCard" style="display:none">
+      <div class="card-head"><svg class="i i16"><use href="/static/icons.svg#i-help"></use></svg><span>空卡</span></div>
+      <div class="card-body">
+        <div class="card-title" id="eName">档案里没有这条记录</div>
+        <div class="where-sub" id="eText">先扫一格，十秒就能记下来；不扫也没关系，纳纳不会猜。</div>
+      </div>
+      <div class="card-actions"><button class="grow" onclick="location.href='/'"><svg class="i i16"><use href="/static/icons.svg#i-scan"></use></svg>扫一格</button></div>
+    </div>
+  </div>
+
+  <div class="msg bot" id="answerMsg" style="display:none"><div class="bubble" id="answerText"></div></div>
+</div>
+
+<div class="composer">
+  <div class="quick">
+    <button onclick="ask('剪刀在哪')">剪刀在哪</button>
+    <button onclick="ask('护照在哪')">护照在哪</button>
+    <button onclick="ask('充电线在哪')">充电线在哪</button>
+    <button onclick="ask('不存在的钥匙')">问一个没有的</button>
+  </div>
+  <div class="inner">
+    <input type="text" id="q" placeholder="问一句，例如：剪刀在哪" onkeydown="if(event.key==='Enter')ask()">
+    <button class="primary" onclick="ask()" aria-label="发送"><svg class="i i16"><use href="/static/icons.svg#i-send"></use></svg></button>
+  </div>
+</div>
+
+<div class="sheet-mask" id="mask" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null;
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function sid() { let v = sessionStorage.getItem('nana_session'); if (!v) { v = 's_' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('nana_session', v); } return v; }
+function track(name, payload = {}) { try { fetch('/api/events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, session_id: sid(), payload}), keepalive: true}); } catch (e) {} }
+async function api(path, opts = {}) {
+  let res; try { res = await fetch(path, opts); } catch (e) { throw new Error('网络断了，稍后再问。'); }
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+  if (!res.ok) throw new Error(String((data && (data.detail || data.message)) || ('请求失败 ' + res.status)).slice(0, 140));
+  return data || {};
+}
+
+async function loadScanCard() {
+  try {
+    const d = await api('/api/archive');
+    const items = d.items || [];
+    const containers = (d.containers || []).filter(c => !c.archived_at);
+    const withItems = containers.map(c => ({c, n: items.filter(i => i.location && i.location.container_id === c.id).length}))
+      .sort((a, b) => b.n - a.n);
+    const top = withItems[0];
+    if (!top) return;
+    const all = items.filter(i => i.location && i.location.container_id === top.c.id);
+    const ci = all.slice(0, 4);
+    $('scanTitle').textContent = top.c.name;
+    $('scanSub').textContent = `${top.c.room_name || '家'} · ${top.n} 件在册`;
+    $('scanThumbs').innerHTML = ci.map(i => i.photo_url ? `<img src="${esc(i.photo_url)}" alt="">` :
+      `<span class="tag">无图</span>`).join('') || '<span class="tag">无图</span>';
+    let cover = null;
+    try { const det = await api('/api/containers/' + top.c.id); cover = det.container && det.container.cover_url; } catch (e) {}
+    if (cover) {
+      const im = $('scanCover'); im.src = cover; im.style.display = 'block';
+      $('scanThumbs').style.display = 'none';
+      $('scanMore').textContent = '图中是这一格最近一次扫到的样子';
+    } else {
+      $('scanMore').textContent = `共 ${top.n} 件，进档案看`;
+    }
+    $('scanTime').textContent = (top.c.last_scan_at || '').slice(5, 16).replace('T', ' ') || '刚刚';
+  } catch (e) {}
+}
+
+function showAnswer(text) { $('answerText').textContent = text; $('answerMsg').style.display = 'block'; }
+
+async function ask(text) {
+  const q = (text || $('q').value || '').trim();
+  if (!q) return;
+  $('q').value = '';
+  $('resultCard').style.display = 'none';
+  $('emptyCard').style.display = 'none';
+  $('answerMsg').style.display = 'none';
+  try {
+    const r = await api('/api/query', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: q})});
+    if (r.status === 'found') {
+      current = r.card;
+      $('rName').textContent = r.card.title;
+      $('rWhere').textContent = r.card.location;
+      $('rPath').textContent = r.card.path?.join(' · ') || '';
+      $('rConf').textContent = `${r.card.confidence.level} ${Number(r.card.confidence.score).toFixed(2)}`;
+      $('rSource').textContent = r.card.last_confirm?.source_label || '扫描识别';
+      $('rAgo').textContent = r.card.last_confirm?.at ? r.card.last_confirm.at.slice(0, 10) : '—';
+      $('rNo').textContent = '当前';
+      $('resultCard').style.display = 'block';
+      showAnswer(r.speech || '');
+    } else if (r.status === 'archived' || r.status === 'removed') {
+      $('eName').textContent = r.title || '这条记录不能用了';
+      $('eText').textContent = r.message;
+      $('emptyCard').style.display = 'block';
+      $('scanBtn') && ($('scanBtn').style.display = 'none');
+    } else if (r.status === 'not_found') {
+      $('eName').textContent = '档案里没有这条记录';
+      $('eText').textContent = r.message;
+      $('emptyCard').style.display = 'block';
+    } else {
+      $('eName').textContent = '先确认是哪一件';
+      $('eText').textContent = r.message;
+      $('emptyCard').style.display = 'block';
+      if (r.options) {
+        $('emptyCard').querySelector('.card-actions').innerHTML = r.options.map(o =>
+          `<button class="grow" onclick="ask('${esc(o.label || o.location || '').replace(/'/g, '')}')">${esc(o.label || o.location)}</button>`).join('');
+      }
+    }
+  } catch (e) { showAnswer(e.message); track('error_shown', {screen: 'host', error_code: 'offline'}); }
+}
+
+async function answer(action) {
+  if (!current) return;
+  try {
+    const r = await api('/api/fill', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({item_id: current.item_id, action})});
+    showAnswer(r.message || '记下了。');
+    if (action === 'not_there' && r.candidates) {
+      $('sheet').innerHTML = `<h2>它现在在哪？</h2><p class="sub">已经先记下「不在原位」。点一个最近动过的格子，位置会一起更新；不点也没关系。</p>
+        <div class="choice">${r.candidates.map(c => `<button onclick="moveTo('${esc(c.container_id)}')"><span>${esc(c.label)}</span><svg class="i i16"><use href="/static/icons.svg#i-arrow"></use></svg></button>`).join('')}</div>
+        <div class="actions"><button class="grow" onclick="closeSheet()">先不选</button></div>`;
+      $('mask').classList.add('on');
+    } else if (r.card) {
+      $('rConf').textContent = `${r.card.confidence.level} ${Number(r.card.confidence.score).toFixed(2)}`;
+      $('rAgo').textContent = '刚刚';
+    }
+  } catch (e) { showAnswer(e.message); }
+}
+
+async function moveTo(cid) {
+  try {
+    const r = await api('/api/fill', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({item_id: current.item_id, container_id: cid, action: 'moved'})});
+    closeSheet(); showAnswer(r.message || '位置改好了。');
+    if (r.card) { $('rWhere').textContent = r.card.location; $('rPath').textContent = r.card.path.join(' · '); $('rAgo').textContent = '刚刚'; }
+  } catch (e) { showAnswer(e.message); }
+}
+function closeSheet() { $('mask').classList.remove('on'); }
+
+const sessionStartedAt = Date.now();
+window.addEventListener('pagehide', () => track('session_end', {screen: 'host', duration_ms: Date.now() - sessionStartedAt}));
+track('screen_open', {screen: 'host'});
+loadScanCard();
+</script>
+</body>
+</html>

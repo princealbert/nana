@@ -1,0 +1,12 @@
+{
+  "_说明": "把 url 换成你电脑的局域网地址，token 换成电脑上 data/mcp_token.txt 的内容。",
+  "mcpServers": {
+    "nana": {
+      "type": "http",
+      "url": "http://Mac-mini-2.local:8787/mcp",
+      "headers": {
+        "x-nana-token": "nana_mcp_在这里替换成你的令牌"
+      }
+    }
+  }
+}

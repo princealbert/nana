@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""纳纳 Skill 的四个工具入口（stdlib only，不依赖宿主）。
+
+用法：
+  nana_cli.py build --room 卧室 --container 衣柜左格 --type 柜
+  nana_cli.py query "护照在哪"
+  nana_cli.py fill --item it_xxx --action seen
+  nana_cli.py fill --item it_xxx --text "在书房第二层"
+  nana_cli.py export
+  nana_cli.py usage --days 7
+  nana_cli.py frames --scan sc_xxx
+  nana_cli.py host --scan sc_xxx --items items.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+HOUSEHOLD = os.environ.get("NANA_HOUSEHOLD", "hh_default")
+_BASE: str | None = None
+_TOKEN: str = ""
+
+
+def base_url() -> str:
+    """惰性解析：显式指定 > 自动探测/拉起本地引擎。"""
+    global _BASE, _TOKEN
+    if _BASE:
+        return _BASE
+    explicit = os.environ.get("NANA_BASE_URL")
+    if explicit:
+        _BASE = explicit.rstrip("/")
+        _TOKEN = os.environ.get("NANA_TOKEN", "")
+        return _BASE
+    try:
+        import bootstrap
+        _BASE, info = bootstrap.ensure()
+        _TOKEN = info.get("token") or ""
+    except Exception as exc:  # 引擎起不来时也要给出可读原因
+        print(f"纳纳引擎不可用：{exc}", file=sys.stderr)
+        _BASE = "http://127.0.0.1:8787"
+    return _BASE
+
+
+def call(method: str, path: str, body: dict | None = None) -> dict:
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
+    base_url()
+    headers = {"Content-Type": "application/json"} if data else {}
+    if _TOKEN:
+        headers["x-nana-token"] = _TOKEN
+    req = urllib.request.Request(base_url() + path, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "ignore")
+        return {"ok": False, "status": "error", "http_status": exc.code, "message": detail}
+    except urllib.error.URLError as exc:
+        return {
+            "ok": False, "status": "error",
+            "message": f"纳纳引擎没连上（{base_url()}）。可执行 python3 scripts/bootstrap.py 查看启动日志。",
+            "detail": str(exc),
+        }
+
+
+def fmt_text_card(result: dict) -> str:
+    status = result.get("status")
+    if status == "found":
+        card = result["card"]
+        last = card.get("last_confirm") or {}
+        lines = [
+            f"📍 {card['title']}",
+            card["location"],
+            f"可信度：{card['confidence']['level']}（{card['confidence']['score']:.2f}）",
+            f"依据：{last.get('source_label', '无')}，{last.get('at', '')[:10] or '无记录'}",
+            "",
+            "怎么走：",
+        ]
+        lines += [f"{i + 1}. {s}" for i, s in enumerate(card.get("path") or [])]
+        lines += ["", "[我看到了]  [不对]  [它现在在别处]"]
+        if card.get("alternatives"):
+            lines.append("")
+            lines.append("其他相近记录：" + "、".join(a["title"] for a in card["alternatives"]))
+        return "\n".join(lines)
+    if status == "conflict":
+        lines = [f"📍 {result['title']}", "两处都有记录，哪一处是现在？"]
+        for i, opt in enumerate(result.get("options", []), 1):
+            lines.append(f"{i}. {opt['location']}（{opt['confidence']}）")
+        return "\n".join(lines)
+    if status == "clarify":
+        return "\n".join([result.get("message", ""), *[f"- {o['label']}" for o in result.get("options", [])]])
+    if status == "not_found":
+        return result.get("message", "档案里没有这个物品的记录。")
+    if status == "removed":
+        return result.get("message", "")
+    if status == "container":
+        lines = [result.get("message", "")]
+        for item in result.get("items", []):
+            layer = f"第{item['layer']}层" if item.get("layer") else "位置待定"
+            lines.append(f"- {item['name']}（{layer}，{item['confidence']['level']}）")
+        return "\n".join(lines)
+    if status == "ok":
+        return result.get("message", "已记录。")
+    return result.get("message") or json.dumps(result, ensure_ascii=False)
+
+
+def cmd_build(args) -> dict:
+    if args.container_id:
+        return call("POST", "/api/scans", {
+            "household_id": HOUSEHOLD, "container_id": args.container_id,
+        })
+    if args.container:
+        return call("POST", "/api/scans", {
+            "household_id": HOUSEHOLD,
+            "room": args.room or "储物间",
+            "container_name": args.container,
+            "container_type": args.type or "柜",
+            "hint": args.hint,
+        })
+    return call("POST", "/api/collect-links", {"household_id": HOUSEHOLD})
+
+
+def cmd_query(args) -> dict:
+    return call("POST", "/api/query", {"household_id": HOUSEHOLD, "text": args.text})
+
+
+def cmd_fill(args) -> dict:
+    body = {"household_id": HOUSEHOLD, "item_id": args.item, "action": args.action}
+    if args.text:
+        body["text"] = args.text
+    if args.container:
+        body["container_id"] = args.container
+    if args.layer is not None:
+        body["layer"] = args.layer
+    return call("POST", "/api/fill", body)
+
+
+def cmd_export(_args) -> dict:
+    return call("POST", "/api/exports", {"household_id": HOUSEHOLD})
+
+
+def cmd_overview(_args) -> dict:
+    return call("GET", f"/api/archive?household_id={HOUSEHOLD}")
+
+
+def cmd_metrics(_args) -> dict:
+    return call("GET", f"/api/metrics/summary?household_id={HOUSEHOLD}")
+
+
+def cmd_usage(args) -> dict:
+    result = call("GET", f"/api/usage?days={args.days}&household_id={HOUSEHOLD}")
+    result["csv"] = f"{base_url()}/api/usage.csv?days={args.days}"
+    result["dashboard"] = f"{base_url()}/usage"
+    return result
+
+
+def cmd_frames(args) -> dict:
+    return call("GET", f"/api/scans/{args.scan}/frames")
+
+
+def cmd_host(args) -> dict:
+    with open(args.items, "r", encoding="utf-8") as fh:
+        payload = json.load(fh)
+    items = payload.get("items") if isinstance(payload, dict) else payload
+    return call("POST", f"/api/scans/{args.scan}/host-candidates", {"items": items})
+
+
+def cmd_health(_args) -> dict:
+    return call("GET", "/health")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="nana")
+    parser.add_argument("--base-url", default=None, help="覆盖 NANA_BASE_URL")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("build", help="建档：生成 24 小时采集页链接")
+    p.add_argument("--room")
+    p.add_argument("--container")
+    p.add_argument("--type", default="柜")
+    p.add_argument("--hint")
+    p.add_argument("--container-id")
+    p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("query", help="查询：给最后已知位置")
+    p.add_argument("text")
+    p.add_argument("--format", choices=["json", "text"], default="json")
+    p.set_defaults(func=cmd_query)
+
+    p = sub.add_parser("fill", help="回填：确认看到或改判位置")
+    p.add_argument("--item", required=True)
+    p.add_argument("--text")
+    p.add_argument("--container")
+    p.add_argument("--layer", type=int)
+    p.add_argument("--action", choices=["seen", "moved"], default="moved")
+    p.add_argument("--format", choices=["json", "text"], default="json")
+    p.set_defaults(func=cmd_fill)
+
+    p = sub.add_parser("export", help="导出：md + json + photos")
+    p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("overview", help="档案概览")
+    p.set_defaults(func=cmd_overview)
+
+    p = sub.add_parser("metrics", help="指标汇总")
+    p.set_defaults(func=cmd_metrics)
+
+    p = sub.add_parser("usage", help="用量：近 N 天调用次数/tokens/估算花费")
+    p.add_argument("--days", type=int, default=30)
+    p.set_defaults(func=cmd_usage)
+
+    p = sub.add_parser("frames", help="宿主视觉：取这一格的抽帧路径")
+    p.add_argument("--scan", required=True)
+    p.set_defaults(func=cmd_frames)
+
+    p = sub.add_parser("host", help="宿主视觉：回写你看出来的清单")
+    p.add_argument("--scan", required=True)
+    p.add_argument("--items", required=True, help="JSON 文件：[{name,layer,frame_index,confidence}]")
+    p.set_defaults(func=cmd_host)
+
+    p = sub.add_parser("health", help="检查服务")
+    p.set_defaults(func=cmd_health)
+
+    args = parser.parse_args()
+    if args.base_url:
+        global _BASE
+        _BASE = args.base_url.rstrip("/")
+    result = args.func(args)
+    if getattr(args, "format", "json") == "text" and result.get("status") not in ("error", None, False):
+        print(fmt_text_card(result))
+    elif result.get("status") == "error" and result.get("message"):
+        print(result["message"], file=sys.stderr)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 1
+    else:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

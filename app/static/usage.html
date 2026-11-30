@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>纳纳 · 用量与费用</title>
+<style>
+  :root{
+    --paper:#F3EDE1; --card:#FBF7EF; --ink:#211E1A; --ink-2:#726A5C;
+    --line:#D9CEBC; --clay:#A9502F; --moss:#4E6754; --amber:#8A6A2F;
+    --mono:"SF Mono",Menlo,"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:0 20px 40px}
+  .wrap{max-width:640px;margin:0 auto}
+  .nav{display:flex;align-items:center;gap:6px;padding-top:14px;min-height:44px;font-size:15px}
+  .nav a{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .nav a span{color:var(--ink-2);font-size:18px;line-height:1}
+  .hero{font-family:"Songti SC","Noto Serif SC",serif;font-weight:600;font-size:28px;line-height:1.25;margin:26px 0 8px;letter-spacing:.005em}
+  .lead{font-size:14px;line-height:1.6;color:var(--ink-2);margin:0 0 18px}
+  .tools{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--ink-2);
+    border-bottom:1px solid var(--line);padding-bottom:12px}
+  select{font:inherit;font-size:13px;color:var(--ink-2);border:0;background:transparent;
+    padding:2px 0;appearance:none;-webkit-appearance:none}
+  .tools button{font:inherit;font-size:13px;color:var(--ink-2);border:0;background:none;padding:0}
+  .tools a{font-size:13px;color:var(--clay);text-decoration:none}
+
+  .figs{display:grid;grid-template-columns:1fr 1fr;margin:4px 0 0}
+  .fig{padding:18px 0 16px;border-bottom:1px solid var(--line)}
+  .fig:first-child{padding-right:18px;border-right:1px solid var(--line)}
+  .fig:nth-child(2){padding-left:18px}
+  .fig:nth-child(3){padding-right:18px;border-right:1px solid var(--line);border-bottom:0}
+  .fig:nth-child(4){padding-left:18px;border-bottom:0}
+  .k{font-size:12px;color:var(--ink-2);letter-spacing:.02em}
+  .v{font-family:var(--mono);font-size:26px;font-weight:500;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .v small{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11px;font-weight:400;color:var(--ink-2);margin-left:3px;letter-spacing:0}
+  .sub{font-size:12px;color:var(--ink-2);margin-top:6px;font-variant-numeric:tabular-nums}
+
+  .budget{padding:18px 0 0}
+  .bar{height:3px;background:rgba(217,206,188,.55);margin-top:10px}
+  .bar > i{display:block;height:100%;width:0;background:var(--clay);transition:width .3s}
+  .bar > i.warn{background:var(--amber)} .bar > i.over{background:var(--clay)}
+  .flag{font-size:13px;color:var(--ink-2);margin-top:10px;line-height:1.55}
+  .flag.warn{color:var(--amber)} .flag.over{color:var(--clay)}
+
+  h2{font-family:"Songti SC","Noto Serif SC",serif;font-size:18px;font-weight:600;margin:30px 0 0;
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  h2 em{font-style:normal;font-family:-apple-system,"PingFang SC",sans-serif;font-size:12px;font-weight:400;color:var(--ink-2)}
+
+  .chart{display:flex;align-items:flex-end;gap:3px;height:84px;padding:0;margin-top:14px;
+    border-bottom:1px solid var(--line)}
+  .col{flex:1 0 4px;min-width:3px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+  .col i{display:block;width:100%;max-width:10px;background:rgba(169,80,47,.42)}
+  .col:hover i{background:var(--clay)}
+  .col b{position:absolute;top:-16px;font-size:10px;font-weight:500;color:var(--clay);opacity:0;white-space:nowrap}
+  .col:hover b{opacity:1}
+  .chart-empty{height:84px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-2);border-bottom:1px solid var(--line);margin-top:14px}
+  .xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-2);margin-top:6px;font-family:var(--mono)}
+
+  .urow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(217,206,188,.5)}
+  .urow:last-child{border-bottom:0}
+  .urow .main{flex:1;min-width:0}
+  .urow .nm{display:block;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .urow .nm.mono{font-family:var(--mono);font-size:12px}
+  .urow .mt{display:block;margin-top:3px;font-size:11px;color:var(--ink-2);font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .urow .r{flex:none;font-family:var(--mono);font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .empty-line{font-size:13px;color:var(--ink-2);padding:14px 0}
+  .tnote{font-size:11px;color:var(--ink-2);line-height:1.6;margin-top:10px}
+  footer{margin-top:34px;font-size:12px;color:var(--ink-2);line-height:1.7;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav"><a href="/archive"><span>‹</span>档案</a></nav>
+
+  <h1 class="hero">用量与费用</h1>
+  <p class="lead">按方舟公开价估算，用来逐格看成本、及时发现异常调用。</p>
+
+  <div class="tools">
+    <select id="days" aria-label="时间区间">
+      <option value="7">近 7 天</option>
+      <option value="30" selected>近 30 天</option>
+      <option value="90">近 90 天</option>
+    </select>
+    <button id="refresh" type="button">刷新</button>
+    <a id="csv" href="/api/usage.csv?days=30">导出 CSV</a>
+  </div>
+
+  <div class="figs">
+    <div class="fig"><div class="k">今日花费</div><div class="v" id="todayCost">—<small>元</small></div><div class="sub" id="todayCalls">—</div></div>
+    <div class="fig"><div class="k">区间总花费</div><div class="v" id="totalCost">—<small>元</small></div><div class="sub" id="totalCalls">—</div></div>
+    <div class="fig"><div class="k">平均每格</div><div class="v" id="avgScan">—<small>元</small></div><div class="sub" id="scanCount">—</div></div>
+    <div class="fig"><div class="k">Token 合计</div><div class="v" id="tokens">—</div><div class="sub" id="tokenSplit">—</div></div>
+  </div>
+
+  <div class="budget">
+    <div class="k">今日预算 <span id="budgetNum" style="color:var(--ink)"></span></div>
+    <div class="bar"><i id="budgetBar"></i></div>
+    <div class="flag" id="budgetFlag"></div>
+  </div>
+
+  <h2>每天的花费 <em>柱高 = 当日估算金额</em></h2>
+  <div class="chart" id="chart"></div>
+  <div class="xaxis"><span id="xStart"></span><span id="xEnd"></span></div>
+
+  <h2>按模型 <em>输入 / 输出分别计费</em></h2>
+  <div id="modelRows"></div>
+
+  <h2>最近调用 <em>可按 request_id 到方舟控制台对账</em></h2>
+  <div id="recentRows"></div>
+  <div class="tnote" style="margin-top:10px">每条的 request_id 在导出的 CSV 里，可拿去方舟控制台逐条对账。</div>
+
+  <footer>
+    估算口径：按方舟公开价（2.1-lite 输入 0.8 / 输出 2.7 元每百万 tokens），不含缓存命中折扣与套餐抵扣。<br>
+    账单一律以火山引擎控制台「用量统计 / 账单」为准。
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => Number(n || 0).toFixed(d);
+
+async function load() {
+  const days = $('days').value;
+  $('csv').href = `/api/usage.csv?days=${days}`;
+  const r = await fetch(`/api/usage?days=${days}`);
+  const d = await r.json();
+  const t = d.today || {};
+
+  $('todayCost').innerHTML = `${fmt(t.cost_cny, 3)}<small>元</small>`;
+  $('todayCalls').textContent = `${t.calls || 0} 次识别 · 预算 ${fmt(t.budget_cny)} 元`;
+  $('totalCost').innerHTML = `${fmt(d.cost_cny, 3)}<small>元</small>`;
+  $('totalCalls').textContent = `${d.calls} 次调用`;
+  $('avgScan').innerHTML = `${fmt(d.avg_cost_per_scan, 3)}<small>元</small>`;
+  $('scanCount').textContent = `${d.scans} 格已识别`;
+  $('tokens').textContent = (d.input_tokens + d.output_tokens).toLocaleString();
+  $('tokenSplit').textContent = `输入 ${d.input_tokens.toLocaleString()} · 输出 ${d.output_tokens.toLocaleString()}`;
+
+  $('budgetNum').textContent = `${fmt(t.budget_cny)} 元`;
+  const ratio = Math.min(1, t.used_ratio || 0);
+  const bar = $('budgetBar');
+  bar.style.width = `${ratio * 100}%`;
+  bar.className = t.over_budget ? 'over' : (t.warn ? 'warn' : '');
+  const flag = $('budgetFlag');
+  if (t.over_budget) { flag.textContent = `已超今日预算 ${fmt(t.cost_cny - t.budget_cny, 3)} 元，建议先停一停或调高 NANA_DAILY_BUDGET。`; flag.className = 'flag over'; }
+  else if (t.warn) { flag.textContent = '已用掉八成预算，接下来几格留意一下。'; flag.className = 'flag warn'; }
+  else if (!(t.calls || 0)) { flag.textContent = '今天还没花，额度从第一格扫起算。'; flag.className = 'flag'; }
+  else { flag.textContent = `还剩 ${fmt(t.budget_cny - t.cost_cny, 2)} 元额度。`; flag.className = 'flag'; }
+
+  const days_ = d.by_day || [];
+  const max = Math.max(0.0001, ...days_.map(x => x.cost_cny));
+  if (!(d.calls || 0)) {
+    $('chart').innerHTML = `<div class="chart-empty">这 ${days} 天还没有调用。</div>`;
+  } else {
+    $('chart').innerHTML = days_.map(x => {
+      const h = Math.max(x.cost_cny > 0 ? 4 : 1, Math.round(x.cost_cny / max * 62));
+      const label = x.cost_cny > 0 ? `${fmt(x.cost_cny, 3)} 元` : '';
+      return `<div class="col" title="${x.date} · ${x.calls} 次 · ${fmt(x.cost_cny, 3)} 元">
+        <b>${label}</b><i style="height:${h}px"></i></div>`;
+    }).join('');
+  }
+  if (days_.length) {
+    $('xStart').textContent = days_[0].date.slice(5);
+    $('xEnd').textContent = days_[days_.length - 1].date.slice(5);
+  }
+
+  $('modelRows').innerHTML = (d.by_model || []).map(m => `<div class="urow">
+    <div class="main"><span class="nm mono">${m.model}</span>
+    <span class="mt">${m.calls} 次 · ${m.input_tokens.toLocaleString()} → ${m.output_tokens.toLocaleString()}</span></div>
+    <span class="r">${fmt(m.cost_cny, 3)} 元</span></div>`).join('')
+    || '<div class="empty-line">还没有调用记录。</div>';
+
+  $('recentRows').innerHTML = (d.recent || []).map(x => `<div class="urow">
+    <div class="main"><span class="nm">${x.at.replace('T', ' ').slice(5, 16)} · ${(x.scan_id || '').replace('sc_', '')}</span>
+    <span class="mt">${x.input_tokens.toLocaleString()} → ${x.output_tokens.toLocaleString()} · ${(x.latency_ms / 1000).toFixed(1)}s</span></div>
+    <span class="r">${fmt(x.cost_cny, 3)} 元</span></div>`).join('')
+    || '<div class="empty-line">还没有调用记录。</div>';
+}
+
+$('days').addEventListener('change', load);
+$('refresh').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

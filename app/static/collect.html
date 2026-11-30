@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3ede1" />
+<link rel="stylesheet" href="/static/nana.css">
+<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="纳纳">
+
+<title>纳纳 · 扫一格</title>
+<style>
+  :root {
+    --bg: #f3ede1; --card: #fbf7ef; --ink: #211e1a; --muted: #726a5c;
+    --line: #d9cebc; --accent: #a9502f; --accent-soft: #f0ded3;
+    --ok: #4f7d5b; --ok-soft: #e8f1e9; --bad: #a15246; --bad-soft: #f6e7e4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body { font-family: -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; line-height: 1.55; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 20px 18px calc(96px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand { font-size: 20px; font-weight: 600; letter-spacing: .5px; }
+  .brand small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: #fff; }
+  h1 { font-size: 22px; margin: 8px 0 6px; }
+  h2 { font-size: 17px; margin: 22px 0 10px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 2px; padding: 16px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid button { text-align: left; }
+  button { font: inherit; color: inherit; border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 12px 14px; min-height: 44px; cursor: pointer; }
+  button:active { transform: scale(.99); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ghost { background: transparent; }
+  button.block { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; }
+  button.linkbtn { background: none; border: 0; color: var(--clay); padding: 10px; text-align: center; }
+  button.linkbtn:hover { background: rgba(169,80,47,.06); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .preset { display: block; padding: 16px; text-align: left; }
+  .preset b { display: block; font-size: 16px; }
+  .preset-top { display: flex; align-items: center; gap: 7px; color: var(--accent); }
+  .preset-top b { color: var(--ink); }
+  .preset span { font-size: 12px; color: var(--muted); }
+  input[type=text], select { font: inherit; width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .notice { font-size: 13px; color: var(--muted); background: #f5f1e9; border-radius: 4px; padding: 10px 12px; margin-top: 12px; }
+  .timer { font-variant-numeric: tabular-nums; font-size: 44px; font-weight: 600; text-align: center; margin: 6px 0; }
+  .prompt { min-height: 48px; text-align: center; font-size: 17px; color: var(--accent); font-weight: 600; }
+  .progress { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 12px 0; }
+  .progress > i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .25s linear; }
+  video { width: 100%; border-radius: 2px; background: #111; aspect-ratio: 3/4; object-fit: cover; }
+  .candidate { display: flex; gap: 12px; }
+  .cand-thumb { width: 84px; height: 84px; flex: none; position: relative; padding: 0; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 2px; background: #f0ece3; }
+  .cand-thumb img { width: 100%; height: 100%; border-radius: 0; object-fit: contain; background: #e8e0d2; display: block; }
+  .cand-thumb .zoomtag { position: absolute; right: 2px; bottom: 2px; font-size: 10px; line-height: 1.2;
+    padding: 1px 4px; border-radius: 2px; background: rgba(33,30,26,.78); color: #fff; }
+  .cand-thumb.empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+  .candidate .meta { flex: 1; min-width: 0; }
+  .candidate .name { font-weight: 600; font-size: 16px; }
+  .candidate .tags { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .candidate .ops { display: flex; gap: 4px; margin-top: 8px; flex-wrap: nowrap; }
+  .candidate .ops button { padding: 5px 7px; font-size: 12px; border-radius: 4px; white-space: nowrap; }
+  .candidate .ops .i { width: 14px; height: 14px; }
+  .candidate.accepted { border-color: var(--ok); background: var(--ok-soft); }
+  .candidate.rejected { opacity: .55; }
+  .footer { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(250,248,243,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
+  .footer .inner { max-width: 520px; margin: 0 auto; display: flex; gap: 10px; }
+  .footer button { flex: 1; }
+  #inlineError { position: fixed; left: 16px; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom));
+    z-index: 60; max-width: 520px; margin: 0 auto; box-shadow: 0 8px 28px rgba(33,30,26,.20);
+    animation: noticeIn .16s ease-out; }
+  @keyframes noticeIn { from { transform: translateY(8px); opacity: .5; } to { transform: none; opacity: 1; } }
+  .cand-sel { width: 100%; max-width: 520px; margin: 0 auto 8px; font-size: 12px; color: var(--muted); }
+  .cand-sel b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .footer-stack { width: 100%; }
+  .footer-actions { display: flex; gap: 10px; }
+  .footer-actions button { flex: 1; }
+  .viewer { position: fixed; inset: 0; z-index: 70; background: rgba(24,21,18,.96); color: #fff;
+    display: none; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
+  .viewer.on { display: flex; }
+  .viewer-top { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .viewer-top .grow { flex: 1; min-width: 0; }
+  .viewer-top b { display: block; font-size: 16px; line-height: 1.3; }
+  .viewer-top span { display: block; font-size: 12px; color: rgba(255,255,255,.7); margin-top: 2px; }
+  .viewer-top button { min-height: 44px; border-color: rgba(255,255,255,.35); background: rgba(0,0,0,.35); color: #fff; padding: 4px 12px; }
+  .viewer-stage { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
+  .viewer-canvas { position: relative; display: inline-block; max-width: 100%; }
+  .viewer-canvas img { display: block; max-width: 100%; max-height: calc(100dvh - 150px); width: auto; height: auto; }
+  .viewer-canvas.zoomed { width: 200%; max-width: none; }
+  .viewer-canvas.zoomed img { width: 100%; max-width: none; max-height: none; }
+  .viewer-box { position: absolute; border: 2px solid #e5b27a; background: rgba(229,178,122,.10);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.35); pointer-events: none; display: none; }
+  .viewer-note { font-size: 12px; color: rgba(255,255,255,.72); padding: 6px 4px 0; text-align: center; }
+  .raw-video { width: 100%; max-height: 56dvh; aspect-ratio: auto; object-fit: contain; background: #000; }
+  .sheet .video-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .sheet .video-actions > * { flex: 1; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .kv { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .kv:last-child { border-bottom: 0; }
+  .kv span:first-child { color: var(--muted); }
+  .img-full { width: 100%; border-radius: 2px; border: 1px solid var(--line); }
+  .item-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .item-row input { flex: 1; }
+  .item-row select { width: 96px; }
+  .manual-row { border-bottom: 1px dashed var(--line); padding: 10px 0; }
+  .manual-row:last-child { border-bottom: 0; }
+  .manual-line { display: flex; gap: 8px; align-items: center; }
+  .manual-line input { flex: 1; }
+  .manual-line select { width: 92px; flex: none; }
+  .manual-photo { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+  .manual-photo button { min-height: 38px; padding: 4px 10px; font-size: 12px; }
+  .manual-photo img { width: 38px; height: 38px; object-fit: cover; border: 1px solid var(--line); border-radius: 2px; display: none; }
+  .hidden { display: none !important; }
+  .err { color: var(--bad); font-size: 14px; }
+  .center { text-align: center; }
+  .big { font-size: 18px; font-weight: 600; }
+  .filebtn { display: block; text-align: center; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; background: #fff; color: var(--muted); }
+  .filebtn.hasfile { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .filepair { display: flex; gap: 8px; margin-top: 10px; }
+  .filepair .filebtn { flex: 1; min-height: 44px; }
+
+  /* 录制态：满屏取景，引导与「提前结束」始终在第一屏 */
+  body.recording { overflow: hidden; background: #000; }
+  body.recording .wrap { max-width: none; height: 100dvh; padding: 0; margin: 0; }
+  body.recording .footer { display: none !important; }
+  body.recording header { position: fixed; top: 0; left: 0; right: 0; z-index: 6; margin: 0;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px; color: #fff;
+    background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); }
+  body.recording .brand small { color: rgba(255,255,255,.7); }
+  body.recording .pill { display: none; }
+  body.recording .back { color: #fff; }
+  body.recording .back .i { color: rgba(255,255,255,.72); }
+  #screen-record { position: fixed; inset: 0; z-index: 4; background: #000; }
+  #screen-record .stage { position: absolute; inset: 0; background: #000; }
+  #screen-record #preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    border-radius: 0; aspect-ratio: auto; }
+  #screen-record .rec-top { position: absolute; top: calc(58px + env(safe-area-inset-top)); left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; color: #fff; z-index: 5; }
+  .rec-top .t b { font-family: "Songti SC","Noto Serif SC",serif; font-size: 22px; font-weight: 500;
+    letter-spacing: .02em; display: block; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+  .rec-top .t span { font-size: 12px; color: rgba(255,255,255,.82); }
+  .rec-end { flex: none; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.35);
+    color: #fff; padding: 8px 14px; border-radius: 999px; backdrop-filter: blur(8px); }
+  #recArmed { position: absolute; left: 24px; right: 24px; bottom: calc(30px + env(safe-area-inset-bottom));
+    z-index: 6; text-align: center; color: #fff; }
+  #recArmed .armed-title { font-size: 13px; letter-spacing: .12em; color: rgba(255,255,255,.78);
+    text-shadow: 0 1px 4px rgba(0,0,0,.5); margin: 0 0 8px; }
+  #recArmed .armed-sub { font-size: 15px; color: #fff; margin: 0 0 14px;
+    text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+  #startRecBtn { display: flex; width: 100%; max-width: 280px; min-height: 56px; margin: 0 auto;
+    align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 2px;
+    background: #fbf7ef; color: #211e1a; font-size: 18px; font-weight: 600; letter-spacing: .08em;
+    box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+  #startRecBtn .red-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
+  #screen-record .rec-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); color: #fff;
+    background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.55) 25%, rgba(0,0,0,.82)); }
+  #screen-record .timer { font-size: 30px; margin: 0; color: #fff; text-align: left; display: inline-block;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  #screen-record .progress { background: rgba(255,255,255,.22); margin: 10px 0 10px; height: 3px;
+    border-radius: 0; position: relative; }
+  #screen-record .progress::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 13px;
+    background: repeating-linear-gradient(to right, rgba(255,255,255,.42) 0 1px, transparent 1px calc(100% / 12));
+    pointer-events: none; }
+  #screen-record .progress > i { background: #fff; }
+  #screen-record .prompt { color: #fff; font-size: 18px; text-align: left; min-height: 26px; margin: 0;
+    text-shadow: 0 1px 4px rgba(0,0,0,.65); }
+  .rec-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  .zoomchips { display: flex; gap: 6px; }
+  .zoomchips button { padding: 4px 11px; font-size: 12px; border-radius: 999px; color: #fff;
+    background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.32); }
+  .zoomchips button.on { background: #fff; border-color: #fff; color: #1c1a18; }
+  .rec-hint { font-size: 11px; color: rgba(255,255,255,.78); text-align: right; line-height: 1.35; max-width: 62%; }
+  #resumeCard { position: absolute; left: 16px; right: 16px; bottom: calc(158px + env(safe-area-inset-bottom));
+    z-index: 6; margin: 0; background: #fff; color: var(--ink); }
+  #screen-record.rec-fallback { position: static; background: transparent; color: var(--ink); }
+  #screen-record.rec-fallback .progress { background: var(--line); }
+  #screen-record.rec-fallback .progress > i { background: var(--accent); }
+  #screen-record.rec-fallback .stage, #screen-record.rec-fallback .rec-top,
+  #screen-record.rec-fallback .rec-bottom { position: static; display: none; }
+  #screen-record.rec-fallback #recordControls { padding: 0; }
+  .cover-sheet { position: fixed; inset: 0; z-index: 95; background: var(--paper); opacity: 1;
+    transition: opacity .35s ease; display: flex; align-items: center; justify-content: center; }
+  .cover-sheet img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-sheet.hide { opacity: 0; pointer-events: none; }
+  .cover-sheet .cover-skip { position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom));
+    min-height: 36px; padding: 2px 10px; border: 0; background: transparent; color: rgba(114,106,92,.62);
+    font-size: 11px; letter-spacing: .08em; }
+  .picon { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 2px;
+    background: var(--card); display: grid; place-items: center; color: var(--muted); flex: none; }
+  .picon .i { width: 22px; height: 22px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line);
+    border-radius: 2px; margin-top: 18px; background: var(--card); }
+  .stat { padding: 13px 10px 11px; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat b { display: block; font: 500 22px/1.2 "Songti SC","Noto Serif SC",serif;
+    font-variant-numeric: tabular-nums; }
+  .stat span { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); letter-spacing: .08em; }
+  .receipt-img { width: 100%; border: 1px solid var(--line); border-radius: 2px; margin-top: 8px; display: block; }
+  .receipt-row { display: flex; align-items: center; gap: 11px; padding: 10px 0; margin-top: 12px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .receipt-row img { width: 54px; height: 54px; object-fit: cover; object-position: top;
+    border: 1px solid var(--line); border-radius: 2px; flex: none; }
+  .receipt-row .main { flex: 1; min-width: 0; }
+  .receipt-row .nm { display: block; font-size: 14px; }
+  .receipt-row .wt { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .receipt-row .linkbtn { flex: none; font-size: 13px; padding: 2px 4px; min-height: 32px; }
+  .connect-nudge { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 8px 0 0;
+    border-top: 1px solid var(--line); }
+  .connect-nudge .main { flex: 1; min-width: 0; }
+  .connect-nudge b { display: block; font-size: 15px; font-weight: 500; }
+  .connect-nudge span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  .connect-nudge .linkbtn { flex: none; font-size: 13px; padding: 2px 4px; min-height: 32px; }
+</style>
+</head>
+<body>
+<div class="cover-sheet hidden" id="coverSheet" aria-label="纳纳封面" onclick="hideCover(true)">
+  <img src="/static/brand/collect-cover.jpg" alt="" />
+  <button class="cover-skip" type="button" onclick="hideCover(true)">轻触跳过</button>
+</div>
+<div class="wrap">
+  <header class="nav">
+    <button class="back" type="button" onclick="leaveCollect()">
+      <svg class="i"><use href="/static/icons.svg#i-back"></use></svg>档案
+    </button>
+    <div class="grow"></div>
+    <span class="pill" id="householdPill">采集页</span>
+  </header>
+
+  <div id="offlineBar" class="bar warn hidden" role="alert">
+    <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+    <div class="grow"><div class="err-title">断网了</div><div>已录的片段和已传部分都还在。网络恢复后继续，不用重录。</div></div>
+  </div>
+  <div id="inlineError" class="bar bad hidden" role="alert" aria-live="polite">
+    <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+    <div class="grow"><div class="err-title">没成功</div><div id="inlineText"></div></div>
+    <button onclick="hideInlineError()">知道了</button>
+  </div>
+
+  <section id="screen-pick" class="hidden">
+    <h1 class="hero">今天想记<br>哪一格？</h1>
+    <p class="lead">点一行，直接开拍。一格 90 秒。</p>
+    <div class="rows" id="presetGrid"></div>
+    <div style="margin-top:22px">
+      <div class="label" style="margin-bottom:10px">不在上面？自己起一个名</div>
+      <div class="field-line">
+        <input type="text" id="customName" placeholder="点这里写名字" autocomplete="off" />
+        <select id="customType"></select>
+      </div>
+      <div class="custom-go"><button class="linkbtn" id="customGo" onclick="claimCustom()">就拍这一格 →</button></div>
+    </div>
+    <div class="note" style="margin-top:22px">只拍柜内，不拍人脸。原始视频 7 天后自动删除，长期只留每件物品一张缩略图。</div>
+  </section>
+
+  <section id="screen-record" class="hidden">
+    <div class="stage"><video id="preview" playsinline muted autoplay></video></div>
+    <div class="rec-top">
+      <div class="t"><b id="recordTitle">录一格</b><span id="recordSub">先开柜门，从最上层慢慢扫</span></div>
+      <button class="rec-end hidden" id="recEnd" onclick="stopNow()">提前结束</button>
+    </div>
+    <div class="rec-armed hidden" id="recArmed">
+      <p class="armed-title">镜头已就位</p>
+      <p class="armed-sub" id="armedSub">先开柜门，点一下开始 90 秒</p>
+      <button id="startRecBtn" type="button" onclick="beginRecording()"><span class="red-dot"></span>开始录制</button>
+    </div>
+    <div class="rec-bottom">
+      <div class="timer" id="timer">90</div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <div class="prompt" id="promptText">打开柜门</div>
+      <div class="rec-tools">
+        <div class="zoomchips" id="zoomChips"></div>
+        <div class="rec-hint" id="uploadHint">分片上传中，断网也不丢已传部分</div>
+      </div>
+    </div>
+    <div class="card hidden" id="resumeCard">
+      <div class="big" id="resumeTitle">上次拍到 0 秒</div>
+      <p class="muted" id="resumeText">已上传的片段还在，继续拍会接在后面。</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="primary" style="flex:1" onclick="continueRecord()">继续</button>
+        <button style="flex:1" onclick="resetAndRecord()">重拍</button>
+        <button class="ghost block" style="margin-top:6px" onclick="finishExisting()">直接识别</button>
+      </div>
+    </div>
+    <div id="recordControls"></div>
+  </section>
+
+  <section id="screen-process" class="hidden">
+    <h1 class="hero">正在看<br>这一格</h1>
+    <p class="lead" id="processSub">抽帧、识别、整理，通常几秒到二十秒。</p>
+    <div class="progressbar" style="height:4px"><i id="processBar" style="width:12%;height:100%;background:var(--clay);display:block"></i></div>
+    <p class="oneline"><span id="procStatus">处理中</span> · 已传 <span id="procChunks">—</span> · <span id="procMessage">稍等</span></p>
+    <p class="note" style="margin-top:22px">原始片段只在服务端保留 7 天，用于重跑识别。</p>
+    <div class="bar warn hidden" id="hostHelp">
+      <svg class="i"><use href="/static/icons.svg#i-help"></use></svg>
+      <div class="grow"><div class="err-title">宿主一直没回写？</div><div>可以继续等，或先手动记五件；不会丢已抽的帧。</div></div>
+      <button onclick="manualFallback()">先手动记</button>
+    </div>
+  </section>
+
+  <section id="screen-candidates" class="hidden">
+    <h1 class="hero" style="font-size:30px">这一格看到了这些</h1>
+    <p class="lead" id="candSub">一件点一下「对」，不用打名字。</p>
+    <div id="candidateList"></div>
+    <div style="margin-top:14px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+      <button class="linkbtn" onclick="manualFallback()">＋ 漏了？手动补一件</button>
+      <span style="flex:1"></span>
+      <button class="linkbtn hidden" id="candVideoBtn" style="color:var(--muted)" onclick="openVideo()">看原片</button>
+      <button class="linkbtn" style="color:var(--muted)" onclick="askRetake()">重拍这一格</button>
+    </div>
+  </section>
+
+  <section id="screen-diff" class="hidden">
+    <h1 class="hero">这一格<br>以前记过</h1>
+    <p class="lead">差异先放待确认，旧档案不会被直接覆盖。</p>
+    <div class="card" id="diffBox"></div>
+    <button class="primary block" id="applyBtn" onclick="applyPending()">存好</button>
+  </section>
+
+  <section id="screen-manual" class="hidden">
+    <h1 class="hero">手动记<br>五件</h1>
+    <p class="lead" id="manualSub">没看清也能存。写名字、选层，别的以后补。</p>
+    <div class="card" id="manualRows"></div>
+    <button class="primary block" onclick="submitManual()"><svg class="i i16"><use href="/static/icons.svg#i-box"></use></svg>存进这一格</button>
+    <p class="note">一屏最多五件；每件可拍一张，不拍也能存。名称必填，层可以以后补。</p>
+  </section>
+
+  <section id="screen-done" class="hidden">
+    <div id="doneBody"></div>
+  </section>
+
+  <section id="screen-failed" class="hidden">
+    <h1 class="hero" id="failedTitle">这一格没看清</h1>
+    <p class="sub" id="failedText"></p>
+    <button class="primary block" onclick="retryScan()">重新识别这一格</button>
+    <button class="block" style="margin-top:10px" onclick="manualFallback()">改用手动补记</button>
+    <button class="ghost block" style="margin-top:10px" onclick="scanAnother()">换一格</button>
+  </section>
+
+  <section id="screen-error" class="hidden">
+    <h1 class="hero" id="errorTitle">这一格没跑通</h1>
+    <p class="sub" id="errorText"></p>
+    <button class="primary block" id="errorRetry" onclick="retryFinish()">重试上传</button>
+    <button class="block hidden" id="errorSettings" style="margin-top:10px">去设置里允许相机</button>
+    <button class="ghost block" style="margin-top:10px" onclick="scanAnother()">重新开始</button>
+  </section>
+  <section id="screen-loading">
+    <p class="sub center">正在打开采集页…</p>
+  </section>
+</div>
+
+<div class="footer hidden" id="footer">
+  <div class="inner" id="footerInner"></div>
+</div>
+
+<div class="sheet-mask" id="sheetMask" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheetBox"></div>
+</div>
+
+<div class="viewer" id="photoViewer" aria-hidden="true">
+  <div class="viewer-top">
+    <button class="ghost" onclick="closeViewer()">关闭</button>
+    <div class="grow"><b id="viewerTitle">看大图</b><span id="viewerSub">点图片可放大</span></div>
+  </div>
+  <div class="viewer-stage" id="viewerStage">
+    <div class="viewer-canvas" id="viewerCanvas" onclick="toggleViewerZoom()">
+      <img id="viewerImg" alt="识别结果原图" />
+      <span class="viewer-box" id="viewerBox"></span>
+    </div>
+  </div>
+  <div class="viewer-note" id="viewerNote"></div>
+</div>
+
+<script>
+const TOKEN = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+const S = {
+  kind: null, scan: null, linkToken: null, chunks: 0, decisions: {}, names: {},
+  stream: null, recorder: null, nextPart: 0, uploadChain: Promise.resolve(), failedParts: [],
+  timerId: null, prompts: [], startedAt: 0, finished: false, pendingId: null,
+  suggestions: [], lastResult: null, presets: [], types: [],
+  sessionId: null, lastSeconds: 0, metaTimer: null, chunkSeconds: 0, recordStartedAt: 0,
+  lensLimited: false, cameraFallback: false, caps: null, zoom: null, fileNextPart: 0,
+  manualPhotos: {}, armed: false
+};
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SID = (() => { let v = sessionStorage.getItem('nana_session'); if (!v) { v = 's_' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('nana_session', v); } return v; })();
+
+// 采集页封面：第一次打开先停 2.6 秒，接口没回来就多等一会儿；点任意处可以直接跳过。
+const COVER_KEY = 'nana_collect_cover:' + TOKEN;
+const COVER_MS = 1500;
+const coverStart = Date.now();
+let coverDone = false;
+function shouldShowCover() {
+  if (new URLSearchParams(location.search).has('cover')) return true;
+  try { return !sessionStorage.getItem(COVER_KEY); } catch (e) { return true; }
+}
+function showCover() {
+  const el = $('coverSheet');
+  if (!el) return;
+  el.classList.remove('hidden', 'hide');
+}
+function hideCover() {
+  if (coverDone) return;
+  coverDone = true;
+  const el = $('coverSheet');
+  if (!el) return;
+  try { sessionStorage.setItem(COVER_KEY, '1'); } catch (e) {}
+  el.classList.add('hide');
+  setTimeout(() => el.classList.add('hidden'), 380);
+}
+function finishCoverAfterBoot() {
+  const wait = Math.max(0, COVER_MS - (Date.now() - coverStart));
+  setTimeout(hideCover, wait);
+}
+
+function track(name, payload = {}) {
+  const body = {name, session_id: SID, scan_id: S.scan?.scan_id || null,
+    container_id: S.scan?.container?.id || null, payload};
+  try { fetch('/api/events', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), keepalive: true}); } catch (e) {}
+}
+
+const ERRORS = {
+  camera_permission: {
+    title: '相机权限被拒绝',
+    text: '浏览器没拿到摄像头。你可以在浏览器设置里允许相机；不想开也行，先手动记五件。',
+    action: '先手动记五件', action2: '去设置',
+  },
+  microphone_permission: {
+    title: '麦克风权限被拒绝', text: '录制需要麦克风权限；允许后可继续，或先手动记五件。', action: '先手动记五件',
+  },
+  offline: {
+    title: '网络断了', text: '已录的片段和已传部分都还在。网络恢复后继续，不用重录。', action: '重试上传',
+  },
+  recognize_failed: {
+    title: '这一格没跑通', text: '识别服务没连上。可以重试一次，或先手动记五件；片段保留 7 天。', action: '重试识别',
+  },
+  low_confidence: {
+    title: '这一格没看清', text: '画面可能太暗或被玻璃挡住。可以重新识别、重拍，或直接手动记五件。', action: '重试识别',
+  },
+  host_return_failed: {
+    title: '宿主没把结果送回来', text: '帧已经抽好，但对话里的模型没有回写候选。可以手动记五件，或在宿主里再说一次「看这一格」。', action: '手动记五件',
+  },
+  storage_full: {
+    title: '存储空间不够了', text: '旧视频占满了空间。先导出档案并清理原始视频，再继续；这一格也可以先手动记五件。', action: '手动记五件',
+  },
+  quota_full: {
+    title: '本机缓存满了', text: '续拍记录写不进本机。已上传的片段还在服务端，可以直接识别；或清理浏览器空间再继续。', action: '直接识别',
+  },
+  upload_failed: {
+    title: '还有片段没传上去', text: '网络恢复后点「重试上传」，不用重录；已传的片段都在。', action: '重试上传',
+  }
+};
+
+function showErrorState(code, extra) {
+  const e = ERRORS[code] || ERRORS.recognize_failed;
+  $('errorTitle').textContent = e.title;
+  $('errorText').textContent = (extra ? extra + ' ' : '') + e.text;
+  $('errorRetry').textContent = e.action || '重试';
+  $('errorRetry').onclick = () => {
+    if (code === 'camera_permission' || code === 'microphone_permission' || code === 'storage_full' || code === 'host_return_failed') return manualFallback();
+    if (code === 'quota_full') return finishExisting();
+    return retryFinish();
+  };
+  const settings = $('errorSettings');
+  if (settings) settings.classList.toggle('hidden', code !== 'camera_permission');
+  $('errorSettings').onclick = () => {
+    showSheet(`<h2>怎么允许相机</h2><p class="sub">华为浏览器：右上角菜单 → 设置 → 网站权限 → 相机 → 允许；再刷新本页。其他浏览器在地址栏左侧的锁形图标里改。</p>
+      <div class="actions"><button class="grow" onclick="closeSheet()">知道了</button><button class="primary grow" onclick="manualFallback()">先手动记五件</button></div>`);
+  };
+  track('error_shown', {screen: 'collect', error_code: code});
+  show('screen-error');
+}
+
+function showSheet(html) {
+  $('sheetBox').innerHTML = html;
+  $('sheetMask').classList.add('on');
+}
+function closeSheet() {
+  document.querySelectorAll('#sheetBox video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+  $('sheetMask').classList.remove('on');
+}
+
+// ---------- R1：IndexedDB 每 5 秒记一次录制元数据 ----------
+let IDB = null;
+function idb() {
+  return new Promise((resolve, reject) => {
+    if (IDB) return resolve(IDB);
+    const req = indexedDB.open('nana-capture', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('sessions', {keyPath: 'scan_id'});
+    req.onsuccess = () => { IDB = req.result; resolve(IDB); };
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveMeta(state = 'recording') {
+  if (!S.scan) return;
+  const seconds = S.recordStartedAt ? Math.min(90, Math.floor((Date.now() - S.recordStartedAt) / 1000)) : S.lastSeconds;
+  const parts = Math.max(S.nextPart, S.chunks || 0);
+  const meta = {scan_id: S.scan.scan_id, token: TOKEN, seconds, parts, state,
+    container: S.scan.container, updated_at: new Date().toISOString()};
+  try {
+    const db = await idb();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('sessions', 'readwrite');
+      tx.objectStore('sessions').put(meta);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+    fetch(`/api/scans/${S.scan.scan_id}/heartbeat`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({seconds, parts, state}), keepalive: true}).catch(() => {});
+  } catch (e) {
+    if (e && (e.name === 'QuotaExceededError' || e.name === 'QuotaExceededError')) {
+      track('error_shown', {screen: 'collect', error_code: 'quota_full'});
+    }
+  }
+}
+async function readMeta(scanId) {
+  try {
+    const db = await idb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('sessions', 'readonly');
+      const req = tx.objectStore('sessions').get(scanId);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) { return null; }
+}
+async function clearMeta(scanId) {
+  try {
+    const db = await idb();
+    const tx = db.transaction('sessions', 'readwrite');
+    tx.objectStore('sessions').delete(scanId);
+  } catch (e) {}
+}
+function secondsFromChunks(n) { return Math.max(0, Math.min(90, Number(n || 0) * 10)); }
+
+function flashError(text) {
+  $('inlineText').textContent = text || '没成功，再试一次。';
+  $('inlineError').classList.remove('hidden');
+}
+function hideInlineError() { $('inlineError').classList.add('hidden'); }
+
+function openCandidate(i) {
+  const c = (S.scan?.candidates || [])[i];
+  if (!c) return;
+  const note = c.bbox
+    ? `模型标的框 · 第 ${Number(c.frame_index || 0) + 1} 帧`
+    : (c.frame_url && c.frame_url !== c.thumb_url)
+      ? `原帧 · 模型没给这件的位置`
+      : `候选裁切图 · 这次没有留原帧`;
+  openViewer(c.frame_url || c.thumb_url, c.name, c.bbox || null, note);
+}
+
+function openViewer(url, title, bbox, note) {
+  if (!url) { flashError('这张图暂时打不开，可能已经按 7 天规则清理。'); return; }
+  const img = $('viewerImg');
+  const box = $('viewerBox');
+  $('viewerTitle').textContent = title || '看大图';
+  $('viewerSub').textContent = '点图片可放大';
+  $('viewerNote').textContent = note || '';
+  $('viewerCanvas').classList.remove('zoomed');
+  $('viewerStage').scrollTop = 0; $('viewerStage').scrollLeft = 0;
+  box.style.display = 'none';
+  img.onload = () => {
+    if (Array.isArray(bbox) && bbox.length === 4) {
+      const v = bbox.map(Number);
+      if (v.every(n => Number.isFinite(n)) && Math.max(...v) <= 1.01) {
+        box.style.left = `${v[0] * 100}%`; box.style.top = `${v[1] * 100}%`;
+        box.style.width = `${(v[2] - v[0]) * 100}%`; box.style.height = `${(v[3] - v[1]) * 100}%`;
+        box.style.display = 'block';
+      }
+    }
+  };
+  img.src = url;
+  $('photoViewer').classList.add('on');
+  $('photoViewer').setAttribute('aria-hidden', 'false');
+}
+
+function closeViewer() {
+  $('photoViewer').classList.remove('on');
+  $('photoViewer').setAttribute('aria-hidden', 'true');
+  $('viewerImg').removeAttribute('src');
+}
+
+function toggleViewerZoom() {
+  const c = $('viewerCanvas');
+  c.classList.toggle('zoomed');
+  if (!c.classList.contains('zoomed')) {
+    $('viewerStage').scrollTop = 0; $('viewerStage').scrollLeft = 0;
+  }
+}
+
+function openVideo() {
+  if (!S.scan?.video_url) {
+    flashError('这次的原片已经按 7 天规则清理了，只剩抽帧和候选图。');
+    return;
+  }
+  const url = S.scan.video_url;
+  showSheet(`<h2>这次录的原片</h2>
+    <p class="sub">只在服务端保留 ${Number(S.scan.video_ttl_days || 7)} 天，用来回看识别依据；不会参与查询。</p>
+    <video class="raw-video" src="${esc(url)}" controls playsinline preload="metadata"></video>
+    <p class="muted" style="margin-top:10px">如果手机浏览器放不了这个格式，可以下载后用相册打开。</p>
+    <div class="video-actions"><a class="btn" href="${esc(url)}" download>下载原片</a><button onclick="closeSheet()">关掉</button></div>`);
+}
+function show(id) {
+  ['screen-pick','screen-record','screen-process','screen-candidates','screen-diff','screen-manual','screen-done','screen-error','screen-failed','screen-loading']
+    .forEach(s => $(s).classList.add('hidden'));
+  $(id).classList.remove('hidden');
+  document.body.classList.toggle('recording', id === 'screen-record');
+  const screenName = {'screen-pick':'pick','screen-record':'record','screen-process':'process',
+    'screen-candidates':'confirm','screen-diff':'diff','screen-manual':'manual','screen-done':'done',
+    'screen-error':'error','screen-failed':'failed','screen-loading':'loading'}[id] || id;
+  if (S.lastScreen !== screenName) { S.lastScreen = screenName; track('screen_open', {screen: screenName, scan_id: S.scan ? S.scan.scan_id : null, container_id: S.scan && S.scan.container ? S.scan.container.id : null}); }
+}
+
+async function api(path, opts = {}) {
+  let res;
+  try {
+    res = await fetch(path, opts);
+  } catch (e) {
+    const err = new Error('网络断了（可能刚好碰上隧道重连）');
+    err.retryable = true;
+    throw err;
+  }
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = null; }
+  if (!res.ok) {
+    const raw = data && (data.detail || data.message);
+    let msg = raw || `请求失败 ${res.status}`;
+    const tunnelIssue = /Cloudflare Tunnel error|Error 1033|502 Bad Gateway|524|504/i.test(text || '');
+    if (!raw && tunnelIssue) msg = `网络隧道瞬断（${res.status}），稍后重试`;
+    const err = new Error(String(msg).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120));
+    err.retryable = tunnelIssue || res.status >= 500;
+    throw err;
+  }
+  return data || {};
+}
+
+function leaveCollect() {
+  location.href = '/archive';
+}
+
+function footer(html) {
+  if (!html) { $('footer').classList.add('hidden'); $('footerInner').innerHTML = ''; return; }
+  $('footer').classList.remove('hidden');
+  $('footerInner').innerHTML = html;
+}
+
+function bandLabel(score) { return score >= 0.9 ? '看得很清' : score >= 0.6 ? '看着像' : '拿不太准'; }
+
+// ---------- 入口 ----------
+async function boot() {
+  try {
+    const data = await api(`/api/collect/${TOKEN}`);
+    S.linkToken = data.link_token || null;
+    if (data.kind === 'link') {
+      S.presets = data.presets;
+      await loadPresets();
+      renderPick();
+      return;
+    }
+    S.scan = data.scan;
+    S.chunks = data.chunks || 0;
+    $('householdPill').textContent = `${S.scan.container.room} · ${S.scan.container.name}`;
+    track('screen_open', {screen: 'collect', status: S.scan.status});
+    routeScan();
+  } catch (e) {
+    $('errorText').textContent = e.message;
+    show('screen-error');
+  }
+}
+
+async function loadPresets() {
+  const data = await api('/api/grid-presets');
+  S.presets = S.presets?.length ? S.presets : data.presets;
+  S.types = data.container_types;
+  S.prompts = data.prompts;
+  $('customType').innerHTML = S.types.map(t => `<option>${t}</option>`).join('');
+}
+
+const GRID_ICON_RULES = [
+  ['冰箱', 'i-fridge'], ['书柜', 'i-shelf'], ['衣柜', 'i-wardrobe'], ['书桌', 'i-desk'],
+  ['电视柜', 'i-tvcab'], ['床头柜', 'i-drawer'], ['收纳箱', 'i-storagebox'], ['储物箱', 'i-storagebox'],
+  ['抽屉', 'i-drawer'], ['挂钩', 'i-hook'], ['台面', 'i-counter'], ['缝隙', 'i-gap'], ['床', 'i-bed'],
+];
+const TYPE_ICON = { '柜': 'i-cabinet', '架': 'i-shelf', '箱': 'i-storagebox', '抽屉': 'i-drawer',
+  '挂钩': 'i-hook', '台面': 'i-counter', '缝隙': 'i-gap' };
+function gridIcon(name, type) {
+  const n = name || '';
+  for (const [k, v] of GRID_ICON_RULES) if (n.includes(k)) return v;
+  return TYPE_ICON[type] || 'i-cabinet';
+}
+
+function renderPick() {
+  const grid = $('presetGrid');
+  $('householdPill').classList.add('hidden');
+  grid.innerHTML = S.presets.map((p, i) =>
+    `<button class="row-item" onclick="claimPreset(${i})">
+      <span class="picon"><svg class="i"><use href="/static/icons.svg#${gridIcon(p.name, p.type)}"></use></svg></span>
+      <span class="main">
+        <span class="grid-name">${esc(p.name)}</span>
+        <span class="meta"><span>${esc(p.room)}</span><i>·</i><span>${esc(p.type)}</span>${p.hint ? `<i>·</i><span>${esc(p.hint)}</span>` : ''}</span>
+      </span>
+      <svg class="i i16" style="color:var(--muted)"><use href="/static/icons.svg#i-arrow"></use></svg>
+    </button>`
+  ).join('');
+  footer('');
+  show('screen-pick');
+}
+
+async function claimPreset(i) {
+  const p = S.presets[i];
+  await claim({room: p.room, container_name: p.name, container_type: p.type, hint: p.hint});
+}
+
+async function claimCustom() {
+  const name = $('customName').value.trim();
+  if (!name) { $('customName').focus(); return; }
+  await claim({room: '储物间', container_name: name, container_type: ($('customType').value || '柜')});
+}
+
+async function claim(body) {
+  try {
+    const scan = await api(`/api/collect/${TOKEN}/claim`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    S.scan = scan; S.chunks = 0; S.lastSeconds = 0;
+    $('householdPill').textContent = `${scan.container.room} · ${scan.container.name}`;
+    track('grid_select', {screen: 'collect', container_id: scan.container.id, mode: scan.staged});
+    if (!S.prompts.length) await loadPresets();
+    startRecord();
+  } catch (e) { flashError(e.message); }
+}
+
+function routeScan() {
+  const st = S.scan.status;
+  if (st === 'ready') return renderCandidates();
+  if (st === 'confirmed') return renderDoneFromScan();
+  if (st === 'processing') return renderProcess();
+  if (st === 'uploading' || st === 'created') {
+    if (S.chunks > 0) return renderResume();
+    return startRecord();
+  }
+  if (st === 'empty') return renderScanFailed(S.scan.message, 'low_confidence');
+  if (st === 'failed') return renderScanFailed(S.scan.message, S.scan.error_code || 'recognize_failed');
+  if (st === 'awaiting_host') return renderAwaitingHost();
+  return startRecord();
+}
+
+// ---------- 录制 ----------
+async function startRecord() {
+  try {
+    const st = await api('/api/storage');
+    if (!st.enough) return showErrorState('storage_full', st.message || '');
+  } catch (e) {}
+  footer('');
+  $('screen-record').classList.remove('rec-fallback');
+  $('resumeCard').classList.add('hidden');
+  $('recordControls').innerHTML = '';
+  $('recordControls').classList.add('hidden');
+  $('preview').classList.remove('hidden');
+  document.querySelector('#screen-record .stage').classList.remove('hidden');
+  document.querySelector('#screen-record .rec-bottom').classList.add('hidden');
+  $('timer').classList.remove('hidden');
+  document.querySelector('#screen-record .progress').classList.remove('hidden');
+  $('promptText').classList.remove('hidden');
+  $('recArmed').classList.add('hidden');
+  $('recEnd').classList.add('hidden');
+  $('timer').textContent = '90';
+  $('progressBar').style.width = '0%';
+  $('promptText').textContent = '打开柜门，从最上层开始';
+  $('recordTitle').textContent = `录「${S.scan.container.name}」`;
+  $('recordSub').textContent = '慢慢扫，别贴太近（30–40cm 最清楚）';
+  $('uploadHint').textContent = '分片上传中，断网也不丢已传部分';
+  show('screen-record');
+  S.nextPart = S.chunks || 0;
+  S.finished = false;
+  S.armed = false;
+  S.recorder = null;
+  if (!S.lastSeconds) S.lastSeconds = secondsFromChunks(S.chunks);
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: {ideal: 'environment'},
+        width: {ideal: 1920}, height: {ideal: 1080},
+        frameRate: {ideal: 30, max: 30},
+      },
+      audio: false,
+    });
+    $('preview').srcObject = S.stream;
+    const lens = await tuneCamera(S.stream);
+    if (lens && lens.limited && isDoubaoBrowser()) {
+      releaseMedia();
+      renderFileFallback(new Error('豆包内置浏览器把镜头卡在长焦，页面里调不回来。用系统相机拍一段，能正常变焦和对焦。'));
+      return;
+    }
+  } catch (e) {
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'PermissionDeniedError')) {
+      showErrorState('camera_permission');
+      return;
+    }
+    renderFileFallback(e);
+    return;
+  }
+  armRecording();
+}
+
+function armRecording() {
+  S.armed = true;
+  const done = Math.min(90, Number(S.lastSeconds || 0));
+  $('timer').textContent = String(Math.max(0, 90 - done));
+  $('progressBar').style.width = `${done / 90 * 100}%`;
+  $('promptText').textContent = done ? `从 ${done} 秒接着录` : '打开柜门，从最上层开始';
+  $('armedSub').textContent = done ? `已收到 ${done} 秒，点一下接着录` : '先开柜门，点一下开始 90 秒';
+  $('recArmed').classList.remove('hidden');
+  $('recEnd').classList.add('hidden');
+}
+
+function beginRecording() {
+  if (!S.armed || !S.stream) return;
+  if (S.recorder && S.recorder.state === 'recording') return;
+  S.armed = false;
+  $('recArmed').classList.add('hidden');
+  $('recEnd').classList.remove('hidden');
+  document.querySelector('#screen-record .rec-bottom').classList.remove('hidden');
+  try {
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8'
+      : (MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : '');
+    S.recorder = new MediaRecorder(S.stream, mime ? {mimeType: mime, videoBitsPerSecond: 4_000_000} : {videoBitsPerSecond: 4_000_000});
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    S.recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) enqueueUpload(ev.data, ext);
+    };
+    S.recorder.start(10000);
+  } catch (e) {
+    S.armed = true;
+    $('recArmed').classList.remove('hidden');
+    $('recEnd').classList.add('hidden');
+    document.querySelector('#screen-record .rec-bottom').classList.add('hidden');
+    flashError(`录制启动失败：${e.message}`);
+    return;
+  }
+  S.recordStartedAt = Date.now() - S.lastSeconds * 1000;
+  S.startedAt = S.recordStartedAt;
+  S.metaTimer = setInterval(() => saveMeta('recording'), 5000);
+  saveMeta('recording');
+  track('record_start', {seconds: S.lastSeconds, parts: S.nextPart, mode: S.lastSeconds ? 'resume' : 'new'});
+  tick();
+  S.timerId = setInterval(tick, 500);
+}
+
+function isDoubaoBrowser() {
+  const ua = navigator.userAgent || '';
+  return /Doubao|doubao|Bytedance|ByteDance|aweme/i.test(ua);
+}
+
+function isInAppBrowser() {
+  return isDoubaoBrowser() || (/Android/i.test(navigator.userAgent || '') && /;\s*wv/i.test(navigator.userAgent || ''));
+}
+
+async function applyCameraConstraint(track, c) {
+  try { await track.applyConstraints(c); return true; } catch (e) { return false; }
+}
+
+function cameraZoomBase(caps) {
+  const z = caps && caps.zoom;
+  if (!z) return null;
+  const min = Number(z.min), max = Number(z.max);
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) return null;
+  // 有的 Android WebView 把变焦报成 0..1（1 是最大），直接写 1 就会一开就顶到长焦
+  if (max <= 1.05) return Math.max(0, min);
+  // 有的设备报百分比：100..1000，此时 100 才是 1x
+  if (min >= 50) return min;
+  return Math.max(1, min);
+}
+
+async function resetLens(track, caps) {
+  const base = cameraZoomBase(caps);
+  if (base !== null) {
+    await applyCameraConstraint(track, {advanced: [{zoom: base}]});
+    await sleep(180);
+    if (Number(track.getSettings && track.getSettings().zoom) > base + 0.15) {
+      await applyCameraConstraint(track, {zoom: base});
+      await sleep(600);
+      if (Number(track.getSettings && track.getSettings().zoom) > base + 0.15) {
+        await applyCameraConstraint(track, {advanced: [{zoom: base}]});
+      }
+    }
+  }
+  await applyCameraConstraint(track, {focusMode: 'continuous'});
+  await applyCameraConstraint(track, {advanced: [{focusMode: 'continuous'}]});
+  await applyCameraConstraint(track, {exposureMode: 'continuous'});
+  await applyCameraConstraint(track, {advanced: [{exposureMode: 'continuous'}]});
+  await sleep(300);
+  const settings = track.getSettings ? track.getSettings() : {};
+  const z = Number(settings.zoom);
+  const stuck = base !== null && Number.isFinite(z) && z > base + 0.15;
+  const noFocus = !(caps.focusMode || []).length;
+  return {limited: stuck || (!caps.zoom && isInAppBrowser()) || (isInAppBrowser() && noFocus), zoomStuck: stuck, noFocus};
+}
+
+async function tuneCamera(stream) {
+  const track = stream.getVideoTracks()[0];
+  if (!track) return {limited: false};
+  S.track = track;
+  const caps = (track.getCapabilities && track.getCapabilities()) || {};
+  S.caps = caps;
+  const lens = await resetLens(track, caps);
+  S.lensLimited = !!lens.limited;
+  const base = cameraZoomBase(caps);
+  if (base !== null) {
+    S.zoom = base;
+    renderZoomChips(Number(caps.zoom.min), Number(caps.zoom.max));
+  }
+  $('preview').onclick = (ev) => tapFocus(ev);
+  startSharpnessWatch();
+  return lens;
+}
+
+function releaseMedia() {
+  try { if (S.recorder && S.recorder.state !== 'inactive') S.recorder.stop(); } catch (e) {}
+  try { if (S.stream) S.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  S.stream = null; S.track = null;
+  try { const v = $('preview'); if (v) v.srcObject = null; } catch (e) {}
+}
+
+function renderZoomChips(min, max) {
+  const base = cameraZoomBase(S.caps || {zoom: {min, max}});
+  if (!base || !(max > 1.05)) {
+    $('zoomChips').innerHTML = '';
+    return;
+  }
+  const values = [];
+  if (min < base - 0.01) values.push(min);
+  values.push(base);
+  if (max >= base * 1.8) values.push(Math.min(base * 2, max));
+  const uniq = [...new Set(values.filter(v => v <= max + 0.01).map(v => Math.round(v * 10) / 10))];
+  $('zoomChips').innerHTML = uniq.map((v, i) => {
+    const label = min >= 50 ? (i === 0 ? '1x' : '2x') : `${v}x`;
+    return `<button data-z="${v}" class="${Math.abs(v - S.zoom) < 0.05 ? 'on' : ''}" onclick="setZoom(${v})">${label}</button>`;
+  }).join('');
+}
+
+async function setZoom(v) {
+  if (!S.track) return;
+  const ok = await applyCameraConstraint(S.track, {advanced: [{zoom: v}]})
+    || await applyCameraConstraint(S.track, {zoom: v});
+  if (!ok) {
+    $('uploadHint').textContent = '这个镜头不支持变焦，用 1x 就够';
+    return;
+  }
+  S.zoom = v;
+  document.querySelectorAll('#zoomChips button').forEach(b =>
+    b.classList.toggle('on', Math.abs(Number(b.dataset.z) - v) < 0.05));
+}
+
+async function tapFocus(ev) {
+  if (!S.track || !S.caps) return;
+  const r = ev.currentTarget.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+  const y = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+  const ok = await applyCameraConstraint(S.track, {advanced: [{pointsOfInterest: [{x, y}], focusMode: 'single-shot'}]})
+    || await applyCameraConstraint(S.track, {pointsOfInterest: [{x, y}], focusMode: 'single-shot'});
+  if (ok) {
+    setTimeout(() => {
+      if (S.track) {
+        applyCameraConstraint(S.track, {advanced: [{focusMode: 'continuous'}]});
+      }
+    }, 1200);
+  }
+}
+
+// 画面糊了先提醒，别把糊帧直接送去识别烧钱
+function startSharpnessWatch() {
+  clearInterval(S.sharpTimer);
+  S.sharpTimer = setInterval(() => {
+    const v = $('preview');
+    if (!v || !v.videoWidth || S.finished) return;
+    try {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 120;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(v, 0, 0, 160, 120);
+      const d = ctx.getImageData(0, 0, 160, 120).data;
+      const gray = new Float32Array(160 * 120);
+      for (let i = 0; i < gray.length; i++) gray[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+      let sum = 0, sum2 = 0, n = 0;
+      for (let y = 1; y < 119; y++) for (let x = 1; x < 159; x++) {
+        const i = y * 160 + x;
+        const lap = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - 160] - gray[i + 160];
+        sum += lap; sum2 += lap * lap; n++;
+      }
+      const varLap = sum2 / n - (sum / n) ** 2;
+      if (varLap < 22) $('uploadHint').textContent = '画面偏糊：擦一下镜头，退到 30–40cm，点一下画面对焦';
+    } catch (e) {}
+  }, 4000);
+}
+
+function tick() {
+  const left = Math.max(0, 90 - Math.floor((Date.now() - S.startedAt) / 1000));
+  $('timer').textContent = left;
+  $('progressBar').style.width = `${Math.min(100, (90 - left) / 90 * 100)}%`;
+  const p = [...S.prompts].reverse().find(x => (90 - left) >= x.at);
+  if (p && $('promptText').textContent !== p.text) {
+    $('promptText').textContent = p.text;
+    speak(p.text);
+  }
+  if (left <= 0) stopRecording();
+}
+
+function speak(text) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = 1.05; u.volume = .85;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+async function uploadPart(part, blob, ext, tries = 6) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      const fd = new FormData();
+      fd.append('part', String(part));
+      fd.append('file', blob, `chunk.${ext}`);
+      await api(`/api/scans/${S.scan.scan_id}/chunks`, {method: 'POST', body: fd});
+      return true;
+    } catch (err) {
+      if (!err.retryable) { $('uploadHint').textContent = `第 ${part + 1} 段传不上去：${err.message}`; break; }
+      if (i < tries) {
+        $('uploadHint').textContent = `第 ${part + 1} 段断了一下，正在重试（${i}/${tries - 1}）…`;
+        await sleep(Math.min(8000, 1200 * i));
+      } else {
+        $('uploadHint').textContent = `第 ${part + 1} 段没传上去，结束前再试一次`;
+      }
+    }
+  }
+  S.failedParts.push({part, blob, ext});
+  return false;
+}
+
+function enqueueUpload(blob, ext) {
+  const part = S.nextPart++;
+  S.uploadChain = S.uploadChain.then(async () => {
+    const ok = await uploadPart(part, blob, ext);
+    if (ok) $('uploadHint').textContent = `已上传 ${S.nextPart - S.failedParts.length} 段（约 ${(S.nextPart - S.failedParts.length) * 10} 秒）`;
+  });
+  return S.uploadChain;
+}
+
+function stopRecording() {
+  if (S.finished) return;
+  S.finished = true;
+  S.armed = false;
+  $('recArmed').classList.add('hidden');
+  $('recEnd').classList.add('hidden');
+  clearInterval(S.timerId);
+  clearInterval(S.metaTimer);
+  S.lastSeconds = Math.min(90, Math.floor((Date.now() - S.recordStartedAt) / 1000));
+  track('record_end', {seconds: S.lastSeconds, parts: S.nextPart});
+  saveMeta('stopped');
+  try { if (S.recorder && S.recorder.state !== 'inactive') S.recorder.stop(); } catch (e) {}
+  clearInterval(S.sharpTimer);
+  try { S.stream && S.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  setTimeout(async () => {
+    alsoFinish();
+  }, 500);
+}
+
+function stopNow() { stopRecording(); }
+
+async function flushFailed() {
+  const pending = S.failedParts.splice(0);
+  for (const f of pending) {
+    const ok = await uploadPart(f.part, f.blob, f.ext, 4);
+  }
+  return S.failedParts.length === 0;
+}
+
+async function alsoFinish() {
+  try {
+    $('uploadHint') && ($('uploadHint').textContent = '正在补齐最后几段…');
+    await S.uploadChain;
+    const ok = await flushFailed();
+    if (!ok) return showErrorState('upload_failed');
+    await api(`/api/scans/${S.scan.scan_id}/finish`, {method: 'POST'});
+    clearMeta(S.scan.scan_id);
+    renderProcess();
+    pollScan();
+  } catch (e) {
+    showErrorState('offline', e.message);
+  }
+}
+
+async function retryFinish() {
+  show('screen-loading');
+  await alsoFinish();
+}
+
+function renderFileFallback(reason) {
+  const lensLocked = /长焦|镜头/.test(reason.message || '');
+  S.armed = false;
+  $('recArmed').classList.add('hidden');
+  $('recEnd').classList.add('hidden');
+  $('recordTitle').textContent = lensLocked ? '页面镜头卡住了' : '浏览器拿不到摄像头';
+  $('recordSub').textContent = lensLocked
+    ? '内置浏览器把镜头锁在长焦；用系统相机拍一段，能正常变焦和对焦。'
+    : '可以直接选一段刚拍的视频，效果一样。';
+  $('resumeCard').classList.add('hidden');
+  $('preview').classList.add('hidden');
+  $('timer').classList.add('hidden');
+  document.querySelector('.progress').classList.add('hidden');
+  $('promptText').classList.add('hidden');
+  document.body.classList.remove('recording');
+  $('screen-record').classList.add('rec-fallback');
+  $('recordControls').classList.remove('hidden');
+  $('recordControls').innerHTML = `
+    <div class="notice" style="margin-bottom:12px">${esc(reason.message || '页面拿不到摄像头。')} 选文件不受影响。</div>
+    <input type="file" id="videoFile" accept="video/*" class="hidden" onchange="onPickFile('videoFile')" />
+    <input type="file" id="cameraFile" accept="video/*" capture="environment" class="hidden" onchange="onPickFile('cameraFile')" />
+    <div class="filepair">
+      <label class="filebtn" id="fileLabel" for="videoFile">从相册/文件选</label>
+      <label class="filebtn" id="cameraLabel" for="cameraFile">尝试直接开相机</label>
+    </div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 2px 0">华为和部分内置浏览器会把两个入口都打开资源管理器：先用系统相机拍好，再回到这里选。大视频会按 5MB 分段上传。</p>
+    <div class="progress hidden" id="fileProgress"><i id="fileBar"></i></div>
+    <p id="filePct" style="font-size:12px;color:var(--muted);margin:4px 2px 0"></p>
+    <button class="primary block" id="fileUploadBtn" style="margin-top:12px" onclick="uploadFile()">上传并识别</button>`;
+}
+
+function onPickFile(id = 'videoFile') {
+  const f = $(id)?.files?.[0];
+  if (!f) return;
+  const other = id === 'cameraFile' ? 'videoFile' : 'cameraFile';
+  if ($(other)) $(other).value = '';
+  S.fileNextPart = 0;
+  const label = $(id === 'cameraFile' ? 'cameraLabel' : 'fileLabel');
+  if (!label) return;
+  label.textContent = `${f.name} · ${(f.size / 1024 / 1024).toFixed(1)}MB`;
+  label.classList.add('hasfile');
+  const p = $('fileProgress'), pct = $('filePct');
+  if (p) p.classList.add('hidden');
+  if (pct) pct.textContent = '';
+}
+
+function setFileProgress(done, total, text) {
+  const wrap = $('fileProgress'), bar = $('fileBar'), pct = $('filePct');
+  if (!wrap || !bar) return;
+  wrap.classList.remove('hidden');
+  const percent = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+  bar.style.width = `${percent}%`;
+  if (pct) pct.textContent = text || `已上传 ${percent}%`;
+}
+
+function uploadPartXhr(scanId, part, blob, filename, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const fd = new FormData();
+    fd.append('part', String(part));
+    fd.append('file', blob, filename);
+    xhr.open('POST', `/api/scans/${scanId}/chunks`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let msg = `上传失败 ${xhr.status}`;
+      try {
+        const d = JSON.parse(xhr.responseText || '{}');
+        msg = d.detail || d.message || msg;
+      } catch (e) {}
+      reject(new Error(String(msg).slice(0, 120)));
+    };
+    xhr.onerror = () => reject(new Error('网络中断，已传的分段还在，可再点一次继续'));
+    xhr.ontimeout = () => reject(new Error('单段上传超时，已传的分段还在'));
+    xhr.send(fd);
+  });
+}
+
+async function uploadFile() {
+  const file = $('cameraFile')?.files?.[0] || $('videoFile')?.files?.[0];
+  if (!file) { flashError('先选一段视频，或点“尝试直接开相机”'); return; }
+  const btn = $('fileUploadBtn');
+  if (btn && btn.disabled) return;
+  if (btn) { btn.disabled = true; btn.textContent = '上传中…'; }
+  const chunkSize = 5 * 1024 * 1024;
+  const total = file.size;
+  const parts = Math.ceil(total / chunkSize);
+  let part = Number(S.fileNextPart || 0);
+  const name = file.name || 'clip.mp4';
+  try {
+    while (part < parts) {
+      const start = part * chunkSize;
+      const blob = file.slice(start, Math.min(start + chunkSize, total));
+      setFileProgress(start, total, `上传中 ${part + 1}/${parts} · 0%`);
+      await uploadPartXhr(S.scan.scan_id, part, blob, name, (loaded) => {
+        setFileProgress(start + loaded, total, `上传中 ${part + 1}/${parts} · ${Math.round(loaded / blob.size * 100)}%`);
+      });
+      part += 1;
+      S.fileNextPart = part;
+      S.chunks = part;
+      setFileProgress(part * chunkSize, total, `已上传 ${Math.min(100, Math.round(part * chunkSize / total * 100))}%`);
+    }
+    if (btn) btn.textContent = '已上传，正在识别…';
+    await api(`/api/scans/${S.scan.scan_id}/finish`, {method: 'POST'});
+    clearMeta(S.scan.scan_id);
+    renderProcess();
+    pollScan();
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = '重试上传'; }
+    setFileProgress(Math.min(total, S.fileNextPart * chunkSize), total,
+      `已传 ${S.fileNextPart}/${parts} 段，再点一次从断点继续`);
+    flashError(e.message);
+  }
+}
+
+async function renderResume() {
+  const meta = await readMeta(S.scan.scan_id);
+  const secs = Math.max(Number(meta?.seconds || 0), secondsFromChunks(S.chunks));
+  S.lastSeconds = secs;
+  S.chunks = Math.max(S.chunks || 0, Number(meta?.parts || 0));
+  S.armed = false;
+  footer('');
+  $('recordControls').classList.add('hidden');
+  $('recArmed').classList.add('hidden');
+  $('recEnd').classList.add('hidden');
+  $('recordTitle').textContent = `「${S.scan.container.name}」有未完成片段`;
+  $('recordSub').textContent = '上次录到一半断了。已上传的片段还在。';
+  $('resumeTitle').textContent = `上次拍到 ${secs} 秒`;
+  $('resumeText').textContent = `已收到 ${S.chunks} 段。继续会接在后面；重拍只丢这次结果，旧档案不动。`;
+  $('resumeCard').classList.remove('hidden');
+  $('preview').classList.add('hidden');
+  document.querySelector('#screen-record .rec-bottom').classList.add('hidden');
+  show('screen-record');
+}
+
+async function continueRecord() {
+  const meta = await readMeta(S.scan.scan_id);
+  S.lastSeconds = Math.max(Number(meta?.seconds || 0), secondsFromChunks(S.chunks));
+  S.chunks = Math.max(S.chunks || 0, Number(meta?.parts || 0));
+  $('resumeCard').classList.add('hidden');
+  startRecord();
+}
+
+async function finishExisting() {
+  try {
+    await api(`/api/scans/${S.scan.scan_id}/finish`, {method: 'POST'});
+    clearMeta(S.scan.scan_id);
+    renderProcess();
+    pollScan();
+  } catch (e) { flashError(e.message); }
+}
+
+async function resetAndRecord() {
+  try {
+    await api(`/api/scans/${S.scan.scan_id}/retake`, {method: 'POST'});
+    await clearMeta(S.scan.scan_id);
+    S.chunks = 0; S.lastSeconds = 0; S.scan.status = 'created';
+    $('preview').classList.remove('hidden');
+    $('recordControls').classList.remove('hidden');
+    startRecord();
+  } catch (e) { showErrorState('offline', e.message); }
+}
+
+// ---------- 处理中 ----------
+function renderProcess() {
+  S.chunks = Math.max(S.chunks, S.nextPart);
+  $('procChunks').textContent = `${S.chunks || 0} 段`;
+  $('procStatus').textContent = '处理中';
+  $('procMessage').textContent = '抽帧 → 识别 → 整理候选';
+  $('processBar').style.width = '12%';
+  show('screen-process');
+  footer('');
+}
+
+async function pollScan() {
+  let last = '';
+  for (let i = 0; i < 90; i++) {
+    await sleep(1500);
+    const s = await api(`/api/scans/${S.scan.scan_id}`);
+    S.scan = s;
+    $('processBar').style.width = `${Math.min(92, 12 + i * 4)}%`;
+    $('procChunks').textContent = `${S.chunks || 0} 段`;
+    $('procStatus').textContent = s.status;
+    $('procMessage').textContent = s.message || '正在处理';
+    if (s.status === 'ready') {
+      track('recognize_result', {status: 'ready', count: (s.candidates || []).length});
+      return renderCandidates();
+    }
+    if (s.status === 'empty') return renderScanFailed(s.message, 'low_confidence');
+    if (s.status === 'failed') return renderScanFailed(s.message, s.error_code || 'recognize_failed');
+    if (s.status === 'awaiting_host') return renderAwaitingHost();
+    if (s.status === 'confirmed') return renderDoneFromScan();
+    last = s.message || last;
+  }
+  $('errorText').textContent = last || '识别超时了，可以重试一次。';
+  show('screen-error');
+}
+
+function renderScanFailed(message, code = 'recognize_failed') {
+  const e = ERRORS[code] || ERRORS.recognize_failed;
+  $('failedTitle').textContent = e.title;
+  $('failedText').textContent = message || e.text;
+  track('recognize_result', {status: code, count: 0, error_code: code});
+  footer('');
+  show('screen-failed');
+}
+
+async function retryScan() {
+  footer('');
+  $('procStatus').textContent = '重新识别中';
+  $('procMessage').textContent = '用已上传的片段再跑一次，不重新录制';
+  show('screen-process');
+  try {
+    await api(`/api/scans/${S.scan.scan_id}/retry`, {method: 'POST'});
+  } catch (e) {
+    $('errorText').textContent = e.message;
+    $('errorRetry').classList.add('hidden');
+    show('screen-error');
+    return;
+  }
+  pollScan();
+}
+
+function manualFallback() {
+  renderManual(S.scan.message || '识别没跑通，先手动补记。');
+}
+
+function renderAwaitingHost() {
+  $('procChunks').textContent = `${S.chunks || 0} 段`;
+  $('procStatus').textContent = '等宿主模型看图';
+  $('procMessage').textContent = '帧已经抽好。回到对话里说「看这一格」，纳纳看完会出候选。';
+  $('processBar').style.width = '100%';
+  $('hostHelp').classList.remove('hidden');
+  setTimeout(() => { if (S.scan.status === 'awaiting_host') $('hostHelp').classList.remove('hidden'); }, 20000);
+  show('screen-process');
+  footer('');
+}
+
+// ---------- 候选确认 ----------
+function renderCandidates() {
+  const scan = S.scan;
+  const list = scan.candidates || [];
+  S.decisions = {}; S.names = {};
+  $('candSub').textContent = `${scan.container.room} · ${scan.container.name}，看到 ${list.length} 件。一件点一下「对」。`;
+  $('candVideoBtn').classList.toggle('hidden', !scan.video_url);
+  $('householdPill').classList.add('hidden');
+  $('candidateList').innerHTML = list.length ? list.map((c, i) => `
+    <div class="cand-row" id="cand-${i}">
+      <button class="ph ${c.thumb_url ? '' : 'empty'}" type="button" onclick="openCandidate(${i})" aria-label="看大图：${esc(c.name)}">
+        ${c.thumb_url ? `<img src="${esc(c.thumb_url)}" alt="" loading="lazy" />` : `<span>无图</span>`}
+      </button>
+      <span class="main">
+        <span class="nm" id="name-${i}">${esc(c.name)}</span>
+        <span class="wt">第${esc(c.layer || '?')}层 · ${bandLabel(Number(c.confidence) || 0)}</span>
+      </span>
+      <button class="ok-btn" id="ok-${i}" type="button" aria-pressed="false" onclick="decide(${i}, 'ok')">对</button>
+      <button class="dots" type="button" onclick="candSheet(${i})" aria-label="这一件的更多操作">⋯</button>
+    </div>`).join('')
+    : `<div class="empty"><div style="color:var(--ink);font-size:16px;margin-bottom:4px">这一格没有候选</div>
+        <div>可以直接手动记，或重拍这一格。</div></div>`;
+  footer(`<div class="footer-stack">
+    <div class="cand-sel" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <span id="candSelText">—</span>
+      <button class="linkbtn" style="min-height:32px;padding:2px 6px;font-size:12px;color:var(--muted)" onclick="acceptAll()">全对</button>
+    </div>
+    <button class="primary block" id="confirmBtn" onclick="submitConfirm()">存好</button>
+  </div>`);
+  show('screen-candidates');
+  updateCandSel();
+}
+
+function decide(i, action) {
+  const el = $('cand-' + i), okBtn = $('ok-' + i);
+  if (!el) return;
+  if (action === 'ok') {
+    const on = S.decisions[i] !== 'ok';
+    S.decisions[i] = on ? 'ok' : '';
+    el.classList.toggle('on', on);
+    el.classList.remove('rejected');
+    if (okBtn) { okBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); okBtn.textContent = on ? '对了' : '对'; }
+  } else {
+    S.decisions[i] = 'reject';
+    el.classList.add('rejected');
+    el.classList.remove('on');
+    if (okBtn) { okBtn.setAttribute('aria-pressed', 'false'); okBtn.textContent = '对'; }
+  }
+  updateCandSel();
+}
+
+function candSheet(i) {
+  const c = S.scan.candidates[i] || {};
+  showSheet(`<h2>${esc(c.name)}</h2>
+    <p class="sub">第${esc(c.layer || '?')}层 · ${bandLabel(Number(c.confidence) || 0)}</p>
+    <button class="opt" type="button" onclick="closeSheet();renameCand(${i})"><span>它不是叫这个</span><span>›</span></button>
+    <button class="opt danger" type="button" onclick="closeSheet();decide(${i}, 'reject')"><span>这一件不对，不要它</span><span>›</span></button>
+    <div class="sheet-close"><button class="linkbtn" onclick="closeSheet()">关闭</button></div>`);
+}
+
+function updateCandSel() {
+  const total = (S.scan?.candidates || []).length;
+  const selected = Object.values(S.decisions).filter(v => v === 'ok').length;
+  const sel = $('candSelText');
+  if (sel) sel.innerHTML = total
+    ? (selected === total && total > 0)
+      ? `<b>${total}</b> 件都对`
+      : `还剩 <b>${total - selected}</b> 件`
+    : '没有候选';
+  const btn = $('confirmBtn');
+  if (btn && !btn.disabled) {
+    btn.textContent = (selected && selected === total) ? `${total} 件都对，存好` : (selected ? `存这 ${selected} 件` : '存好');
+  }
+}
+
+function acceptAll() {
+  (S.scan.candidates || []).forEach((c, i) => decide(i, 'ok'));
+  updateCandSel();
+}
+
+function renameCand(i) {
+  const cur = S.names[i] || (S.scan.candidates[i] || {}).name || '';
+  showSheet(`<h2>它其实叫什么</h2>
+    <p class="sub">最多 12 个字。改完会自动算「对」。</p>
+    <div class="field"><span>名字</span><input type="text" id="candName" maxlength="12" value="${esc(cur)}" autocomplete="off"></div>
+    <div class="actions"><button class="grow" onclick="closeSheet()">不改</button>
+      <button class="primary grow" onclick="saveCandName(${i})">存下</button></div>`);
+  setTimeout(() => $('candName')?.focus(), 60);
+}
+
+function saveCandName(i) {
+  const el = $('candName');
+  if (!el) return;
+  const name = el.value.trim();
+  if (!name) { el.focus(); return; }
+  S.names[i] = name;
+  const n = $('name-' + i); if (n) n.textContent = name;
+  closeSheet();
+  decide(i, 'ok');
+  updateCandSel();
+}
+
+async function submitConfirm() {
+  const accepted = Object.entries(S.decisions).filter(([, v]) => v === 'ok').map(([i]) => Number(i));
+  if (!accepted.length) {
+    flashError('还没点「对」。至少确认一件才存得下；没点的不入档，旧档案也不动。');
+    return;
+  }
+  const decisions = accepted.map(i => ({
+    candidate_id: S.scan.candidates[i].candidate_id,
+    action: 'ok',
+    name: S.names[i] || S.scan.candidates[i].name
+  }));
+  const btn = $('confirmBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '正在存…'; }
+  try {
+    const res = await api(`/api/scans/${S.scan.scan_id}/confirm`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({decisions})
+    });
+    if (res.status === 'pending_change') {
+      S.pendingId = res.pending_id;
+      renderDiff(res.diff);
+    } else if (res.status === 'confirmed') {
+      renderDone(res);
+    } else if (res.status === 'error') {
+      flashError(res.message || '这一格没存上，候选可能已经变了。');
+    }
+  } catch (e) {
+    flashError(e.message || '网络断了，还没存上；可以再点一次。');
+  } finally {
+    if (btn && document.body.contains(btn)) {
+      btn.disabled = false;
+      updateCandSel();
+    }
+  }
+}
+
+function askRetake() {
+  showSheet(`<h2>重拍这一格？</h2><p class="sub">这次识别出来的结果会丢弃，旧档案里的记录不动。重拍后可以再确认一次。</p>
+    <div class="actions"><button class="grow" onclick="closeSheet()">先不重拍</button><button class="primary grow" onclick="retakeNow()">重拍这一格</button></div>`);
+}
+async function retakeNow() {
+  closeSheet();
+  try {
+    const scan = await api(`/api/scans/${S.scan.scan_id}/retake`, {method: 'POST'});
+    clearMeta(S.scan.scan_id);
+    S.scan = scan; S.chunks = 0; S.lastSeconds = 0;
+    startRecord();
+  } catch (e) { showErrorState('offline', e.message); }
+}
+
+function renderDiff(diff) {
+  const added = diff.added || [], missing = diff.missing || [];
+  $('diffBox').innerHTML = `
+    <div class="kv"><span>新看到的</span><b>${added.length} 件</b></div>
+    ${added.map(a => `<div class="kv"><span>${esc(a.name)}</span><span>第${esc(a.layer || '?')}层</span></div>`).join('') || '<p class="muted">没有新物品</p>'}
+    <div class="kv" style="margin-top:12px"><span>这次没看到的</span><b>${missing.length} 件</b></div>
+    ${missing.map(m => `<div class="kv"><span>${esc(m.name)}</span><span>归档，不再参与查询</span></div>`).join('') || '<p class="muted">没有缺失</p>'}
+    <p class="notice">确认后新结果会取代旧结果；没看到的旧记录归档，照片和事件都保留，不会删。</p>`;
+  footer('');
+  show('screen-diff');
+}
+
+async function applyPending() {
+  try {
+    const res = await api(`/api/pending/${S.pendingId}/apply`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({replace: true})});
+    renderDone({items: res.items, suggestions: [], checklist_url: null});
+  } catch (e) { flashError(e.message); }
+}
+
+// ---------- 手动 ----------
+function renderManual(message) {
+  S.manualPhotos = {};
+  $('manualSub').textContent = message || '没看清也能存。写名字、选层，别的以后补。';
+  $('manualRows').innerHTML = Array.from({length: 5}).map((_, i) => `
+    <div class="manual-row">
+      <div class="manual-line">
+        <input type="text" id="m-name-${i}" maxlength="12" placeholder="第 ${i + 1} 件，例如：护照" />
+        <select id="m-layer-${i}"><option value="">层</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+      </div>
+      <div class="manual-photo">
+        <input type="file" id="m-photo-${i}" accept="image/*" capture="environment" class="hidden" onchange="readPhoto(${i}, this)">
+        <button type="button" onclick="document.getElementById('m-photo-${i}').click()"><svg class="i i16"><use href="/static/icons.svg#i-camera"></use></svg>拍一张</button>
+        <img id="m-thumb-${i}" alt="已拍照片">
+        <span class="muted" id="m-photo-note-${i}">可不拍</span>
+      </div>
+    </div>`).join('');
+  footer('');
+  show('screen-manual');
+}
+
+function readPhoto(i, input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1024;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', 0.82);
+      S.manualPhotos[i] = data;
+      $('m-thumb-' + i).src = data;
+      $('m-thumb-' + i).style.display = 'block';
+      $('m-photo-note-' + i).textContent = '已拍一张';
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitManual() {
+  const items = [];
+  for (let i = 0; i < 5; i++) {
+    const name = $('m-name-' + i).value.trim();
+    if (!name) continue;
+    const layer = $('m-layer-' + i).value;
+    items.push({name, layer: layer ? Number(layer) : null, photo: S.manualPhotos[i] || null});
+  }
+  if (!items.length) { flashError('写一件也行。'); return; }
+  try {
+    const res = await api(`/api/scans/${S.scan.scan_id}/manual`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items})
+    });
+    renderDone(res);
+  } catch (e) { flashError(e.message); }
+}
+
+// ---------- 完成 ----------
+function renderDone(res) {
+  const items = res.items || [];
+  S.suggestions = res.suggestions || S.suggestions || [];
+  S.chunks = S.nextPart || S.chunks;
+  const room = S.scan?.container?.room || '';
+  const name = S.scan?.container?.name || '';
+  const lead = items.find(i => (i.layer || i.location?.layer)) || items[0] || null;
+  const layerOf = (x) => (x ? (x.layer || x.location?.layer) : null);
+  const layers = new Set(items.map(layerOf).filter(Boolean));
+  const diff = S.scan?.diff || null;
+  const hasDiff = S.scan?.staged === 'rescan' && !!diff;
+  const added = hasDiff && Array.isArray(diff.added) ? diff.added.length : 0;
+  const missing = hasDiff && Array.isArray(diff.missing) ? diff.missing.length : 0;
+  const now = new Date();
+  const stamp = `${now.getMonth() + 1}-${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const hero = items.length
+    ? `这一格记住 <em>${items.length} 件</em>。` + (lead && layerOf(lead) ? `<br>${esc(lead.name)}在第 ${layerOf(lead)} 层。` : '')
+    : '这一格先空着，什么都还没记。';
+  const hint = S.suggestions[0] || (items.length
+    ? '下次补扫下层，别一次录太久。'
+    : '可以回这一格再扫一次，或者手动补几件。');
+  $('householdPill').classList.add('hidden');
+  $('doneBody').innerHTML = `
+    <h1 class="donehero">${hero}</h1>
+    <p class="donemeta">${esc(room)} · ${esc(name)} · ${stamp} 存好</p>
+    ${localStorage.getItem('nana_connect_ready') === '1'
+      ? ``
+      : `<div class="connect-nudge">
+          <span class="main"><b>想以后直接在豆包里问？</b><span>装一次，2 分钟，之后不用打开这个页面。</span></span>
+          <button class="linkbtn" onclick="location.href='/connect'">装进豆包</button>
+        </div>`}
+    <div class="stats">
+      <div class="stat"><b>${items.length}</b><span>记住的件数</span></div>
+      <div class="stat"><b>${layers.size || '—'}</b><span>覆盖的层数</span></div>
+      <div class="stat"><b>${hasDiff ? `+${added} / −${missing}` : '首次'}</b><span>${hasDiff ? '和上次比' : '建档'}</span></div>
+    </div>
+    ${items.length ? `<div class="rows" style="margin-top:16px">${items.slice(0, 6).map(i => `
+      <div class="lrow" style="min-height:44px;padding:9px 0;border-bottom:0"><span class="main">
+        <span class="nm" style="font-size:15px">${esc(i.name)}</span>
+        <span class="wt">${(i.layer || i.location?.layer) ? '第 ' + (i.layer || i.location?.layer) + ' 层' : '还没记层'}</span>
+      </span></div>`).join('')}</div>` : ''}
+    <div class="nextline"><b>这一格的小提示</b>${esc(hint)}</div>
+    ${res.checklist_url ? `<div class="receipt-row">
+      <a href="${esc(res.checklist_url)}" target="_blank" rel="noopener"><img src="${esc(res.checklist_url)}" alt="这一格的清单图"></a>
+      <span class="main"><span class="nm">这一格的清单图</span><span class="wt">存下来发给家人，打开就能看</span></span>
+      <button class="linkbtn" onclick="shareChecklist('${esc(res.checklist_url)}')">分享</button>
+    </div>` : ''}
+    ${localStorage.getItem('nana_connect_ready') === '1'
+      ? `<p class="note">回豆包再问一次刚才要找的东西，我就能答上了。</p>`
+      : ``}
+    ${S.scan?.video_url ? `<p class="note" style="margin-top:14px">这次的原片还能看 ${Number(S.scan.video_ttl_days || 7)} 天。
+      <button class="linkbtn" style="min-height:32px;padding:2px 4px;font-size:13px" onclick="openVideo()">看一眼</button></p>` : ''}
+    <p class="note">想带走档案，去档案页点「导出」；zip 里的 nana.md 手机能直接打开。</p>`;
+  footer(`<button class="primary" onclick="scanAnother()">再扫一格</button>
+    <button onclick="location.href='/archive'">看档案</button>`);
+  show('screen-done');
+}
+
+async function shareChecklist(url) {
+  try {
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], 'nana-checklist.png', {type: blob.type || 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({files: [file], title: '这一格的清单'});
+      return;
+    }
+  } catch (e) {}
+  window.open(url, '_blank');
+}
+
+async function renderDoneFromScan() {
+  try {
+    const s = await api(`/api/scans/${S.scan.scan_id}`);
+    S.scan = s;
+    const all = (s.candidates || []);
+    const items = all.some(c => typeof c.confirmed === 'boolean')
+      ? all.filter(c => c.confirmed) : all;
+    renderDone({items, checklist_url: s.checklist_url, suggestions: S.suggestions});
+  } catch (e) {
+    $('errorText').textContent = e.message;
+    show('screen-error');
+  }
+}
+
+async function scanAnother() {
+  if (S.linkToken) {
+    try {
+      const info = await api(`/api/collect/${S.linkToken}`);
+      if (info.kind === 'link' || info.kind === 'scan') {
+        S.presets = info.presets || S.presets;
+        if (S.presets.length) { renderPick(); return; }
+      }
+    } catch (e) {}
+  }
+  try {
+    const link = await api('/api/collect-links', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    location.href = `/collect/${link.token}`;
+  } catch (e) { flashError(e.message); }
+}
+
+window.addEventListener('offline', () => {
+  $('offlineBar').classList.remove('hidden');
+  track('error_shown', {screen: 'collect', error_code: 'offline'});
+});
+window.addEventListener('online', () => $('offlineBar').classList.add('hidden'));
+const sessionStartedAt = Date.now();
+window.addEventListener('pagehide', () => track('session_end', {
+  screen: 'collect', scan_id: S.scan ? S.scan.scan_id : null,
+  duration_ms: Date.now() - sessionStartedAt
+}));
+if (shouldShowCover()) showCover();
+boot().finally(finishCoverAfterBoot);
+</script>
+</body>
+</html>
