@@ -41,6 +41,29 @@ def local_token() -> str:
     return ""
 
 
+def _explain(exc: Exception) -> str:
+    """把启动失败的原始异常翻成「出了什么事 + 下一步做什么」。
+
+    Agent 会把这段原样转给用户，所以不能只丢一个 ModuleNotFoundError
+    或 Connection refused 出去——用户看不懂，也不知道该敲什么。
+    这三种是实际遇到过的：依赖没装、端口被上一份进程占着、引擎起不来。
+    """
+    text = str(exc) or exc.__class__.__name__
+    if isinstance(exc, ModuleNotFoundError) or "No module named" in text:
+        return (
+            f"缺依赖（{text}）。在纳纳目录执行 "
+            "python3 -m pip install -r requirements.txt 后重试。"
+        )
+    if "Address already in use" in text or "Errno 48" in text:
+        return (
+            f"端口 8787 被占用了（{text}）。可能已经有一份纳纳在跑，"
+            "先执行 lsof -ti:8787 | xargs kill 再重试。"
+        )
+    if "Connection refused" in text or "Errno 61" in text:
+        return f"引擎没能起来（{text}）。执行 python3 scripts/bootstrap.py 看启动日志。"
+    return f"{exc.__class__.__name__}：{text}。执行 python3 scripts/bootstrap.py 看启动日志。"
+
+
 def base_url() -> str:
     """惰性解析：显式指定 > 自动探测/拉起本地引擎。"""
     global _BASE, _TOKEN
@@ -56,7 +79,7 @@ def base_url() -> str:
         _BASE, info = bootstrap.ensure()
         _TOKEN = info.get("token") or ""
     except Exception as exc:  # 引擎起不来时也要给出可读原因
-        print(f"纳纳引擎不可用：{exc}", file=sys.stderr)
+        print(f"纳纳引擎不可用：{_explain(exc)}", file=sys.stderr)
         _BASE = "http://127.0.0.1:8787"
     return _BASE
 
